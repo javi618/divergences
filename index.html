@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230891b2'/><text x='50' y='68' font-size='55' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold'>D×P</text></svg>">
+<title>Deribit × Polymarket Divergence Scanner v3</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap');
+  :root,[data-theme="light"]{--bg-primary:#f4f5f7;--bg-secondary:#fff;--bg-card:#fff;--bg-hover:#eef0f4;--border:#dde0e6;--border-accent:#c5c9d4;--text-primary:#1a1d26;--text-secondary:#5a5f70;--text-muted:#8b90a0;--green:#16a34a;--green-dim:#16a34a30;--green-bg:#16a34a0d;--red:#dc2626;--red-dim:#dc262630;--red-bg:#dc26260d;--amber:#d97706;--amber-dim:#d9770630;--amber-bg:#d977060d;--cyan:#0891b2;--cyan-dim:#0891b230;--cyan-bg:#0891b20d;--purple:#7c3aed;--purple-dim:#7c3aed30;--shadow-sm:0 1px 3px rgba(0,0,0,.06);--shadow-md:0 4px 12px rgba(0,0,0,.08);--table-stripe:#f9fafb;--toggle-bg:#e2e5ea;--toggle-knob:#fff;--font-mono:'JetBrains Mono',monospace;--font-sans:'Outfit',sans-serif}
+  [data-theme="dark"]{--bg-primary:#0a0b0e;--bg-secondary:#12141a;--bg-card:#181b23;--bg-hover:#1e2230;--border:#2a2e3a;--border-accent:#3a3f50;--text-primary:#e8eaf0;--text-secondary:#8b90a0;--text-muted:#5a5f70;--green:#00e676;--green-dim:#00e67630;--green-bg:#00e67612;--red:#ff5252;--red-dim:#ff525230;--red-bg:#ff525212;--amber:#ffc107;--amber-dim:#ffc10730;--amber-bg:#ffc10712;--cyan:#00bcd4;--cyan-dim:#00bcd430;--cyan-bg:#00bcd412;--purple:#b388ff;--purple-dim:#b388ff30;--shadow-sm:0 1px 3px rgba(0,0,0,.3);--shadow-md:0 4px 12px rgba(0,0,0,.4);--table-stripe:#14161d;--toggle-bg:#2a2e3a;--toggle-knob:#e8eaf0}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg-primary);color:var(--text-primary);font-family:var(--font-sans);min-height:100vh;transition:background .3s,color .3s}
+  ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:var(--bg-primary)}::-webkit-scrollbar-thumb{background:var(--border-accent);border-radius:3px}
+  .tt{position:relative;width:48px;height:26px;background:var(--toggle-bg);border-radius:13px;border:1px solid var(--border);cursor:pointer;flex-shrink:0}.tt::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--toggle-knob);box-shadow:var(--shadow-sm);transition:transform .3s}[data-theme="dark"] .tt::after{transform:translateX(22px)}.tt-l{display:flex;align-items:center;justify-content:space-between;padding:0 5px;height:100%;pointer-events:none;position:relative;z-index:1;font-size:12px}
+  .hdr{background:var(--bg-secondary);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:100;box-shadow:var(--shadow-sm)}.hdr-l{display:flex;align-items:center;gap:14px}.logo{font-family:var(--font-mono);font-size:16px;font-weight:700;letter-spacing:-.5px}.logo .x{color:var(--amber);margin:0 3px;font-weight:300}.logo .d{color:var(--green)}.logo .p{color:var(--cyan)}.sp{display:flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-family:var(--font-mono);background:var(--bg-card);border:1px solid var(--border)}.sd{width:7px;height:7px;border-radius:50%;background:var(--text-muted)}.sd.live{background:var(--green);box-shadow:0 0 8px var(--green-dim);animation:p 2s infinite}.sd.error{background:var(--red)}.sd.loading{background:var(--amber);animation:p 1s infinite}@keyframes p{0%,100%{opacity:1}50%{opacity:.4}}
+  .hdr-c{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cg{display:flex;align-items:center;gap:5px}.cg label{font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.5px;font-size:9px;color:var(--text-muted)}
+  select,input[type="number"],input[type="text"]{background:var(--bg-card);border:1px solid var(--border);color:var(--text-primary);padding:5px 8px;border-radius:6px;font-family:var(--font-mono);font-size:11px;outline:none;transition:all .2s}select:focus,input:focus{border-color:var(--cyan)}
+  .btn{padding:5px 14px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);font-family:var(--font-mono);font-size:11px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:5px}.btn:hover{background:var(--bg-hover)}.btn-p{background:var(--cyan);color:#fff;border-color:var(--cyan);font-weight:600}.btn-p:hover{filter:brightness(1.1)}
+  .main{padding:16px 20px;max-width:1600px;margin:0 auto}
+  .sr{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}.sc{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:14px;box-shadow:var(--shadow-sm)}.sc .lb{font-size:9px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:4px}.sc .vl{font-size:22px;font-weight:700;font-family:var(--font-mono)}.sc .sb{font-size:10px;color:var(--text-secondary);margin-top:3px}.vl.gr{color:var(--green)}.vl.rd{color:var(--red)}.vl.am{color:var(--amber)}.vl.cy{color:var(--cyan)}
+  .tabs{display:flex;gap:2px;margin-bottom:14px;background:var(--bg-secondary);border-radius:10px;padding:3px;border:1px solid var(--border);width:fit-content;box-shadow:var(--shadow-sm)}.tab{padding:7px 16px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text-secondary);border:none;background:transparent;font-family:var(--font-sans);transition:all .2s}.tab:hover{color:var(--text-primary)}.tab.active{background:var(--bg-card);color:var(--text-primary);box-shadow:var(--shadow-sm)}
+  .pnl{display:none;animation:fi .3s ease}.pnl.active{display:block}@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  .tw{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;overflow:hidden;box-shadow:var(--shadow-sm)}.tt-h{padding:12px 16px;font-size:13px;font-weight:600;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}.tt-h .bdg{font-size:10px;font-family:var(--font-mono);padding:2px 8px;border-radius:4px;background:var(--cyan-dim);color:var(--cyan)}.st{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:11px}thead th{padding:8px 10px;text-align:left;font-family:var(--font-mono);font-size:9px;font-weight:500;text-transform:uppercase;letter-spacing:.6px;color:var(--text-muted);border-bottom:1px solid var(--border);background:var(--bg-primary);position:sticky;top:0;white-space:nowrap}th.r,td.r{text-align:right}tbody td{padding:7px 10px;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:11px;white-space:nowrap}tbody tr:hover{background:var(--bg-hover)}tbody tr:last-child td{border-bottom:none}tbody tr:nth-child(even){background:var(--table-stripe)}tbody tr:nth-child(even):hover{background:var(--bg-hover)}
+  .gc{color:var(--green)}.rc{color:var(--red)}.ac{color:var(--amber)}.cc{color:var(--cyan)}.mc{color:var(--text-muted)}
+  .tag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:9px;font-weight:600}.tag-b{background:var(--green-bg);color:var(--green);border:1px solid var(--green-dim)}.tag-s{background:var(--red-bg);color:var(--red);border:1px solid var(--red-dim)}.tag-w{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-dim)}
+  tr.evp{background:var(--green-bg)}tr.evp:hover{background:var(--green-dim)}
+  .db{display:flex;align-items:center;gap:5px;min-width:90px}.dbt{flex:1;height:5px;background:var(--bg-primary);border-radius:3px;position:relative;overflow:hidden}.dbf{position:absolute;top:0;height:100%;border-radius:3px;transition:width .5s}.dbf.pos{background:var(--green);left:50%}.dbf.neg{background:var(--red);right:50%}
+  .es{padding:50px 20px;text-align:center;color:var(--text-muted)}.es .ic{font-size:40px;margin-bottom:12px;opacity:.3}.es p{font-size:13px;max-width:400px;margin:0 auto;line-height:1.6}
+  th.so{cursor:pointer;user-select:none}th.so:hover{color:var(--cyan)}th.so .si{font-size:9px;opacity:.3;margin-left:2px}th.so.sa .si{opacity:1;color:var(--cyan)}th.so.sd2 .si{opacity:1;color:var(--cyan)}
+  /* TOOLTIPS */
+  .tq{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border-radius:50%;background:var(--bg-hover);border:1px solid var(--border);color:var(--text-muted);font-size:8px;font-weight:700;margin-left:3px;cursor:help;vertical-align:middle}
+  #gtip{display:none;position:fixed;z-index:9999;background:var(--bg-card);border:1px solid var(--border-accent);padding:12px 16px;border-radius:10px;font-size:12px;font-family:var(--font-sans);font-weight:400;text-transform:none;letter-spacing:0;white-space:normal;width:300px;color:var(--text-primary);box-shadow:var(--shadow-md);line-height:1.6;pointer-events:none}
+  #gtip.show{display:block}
+  #gtip strong{color:var(--cyan);font-weight:600}
+  #gtip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--border-accent)}
+  .mq{display:inline-block;padding:1px 6px;border-radius:3px;font-size:8px;font-weight:700;text-transform:uppercase}.mq-e{background:var(--green-bg);color:var(--green)}.mq-c{background:var(--amber-bg);color:var(--amber)}.mq-a{background:var(--red-bg);color:var(--red)}
+  .sb2{display:flex;align-items:center;gap:4px;font-size:10px}.sbt{width:50px;height:4px;background:var(--bg-primary);border-radius:2px;overflow:hidden}.sbf{height:100%;border-radius:2px}.sl .sbf{background:var(--green)}.sm .sbf{background:var(--amber)}.sh .sbf{background:var(--red)}
+  /* COMPARATOR */
+  .cf{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;padding:16px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;margin-bottom:14px;box-shadow:var(--shadow-sm)}.cf-f{display:flex;flex-direction:column;gap:4px}.cf-f label{font-family:var(--font-mono);font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted)}
+  .cr2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.cc2{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:16px;box-shadow:var(--shadow-sm)}.cc2 h4{font-size:13px;margin-bottom:12px}.cc2 .crw{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px}.cc2 .crw:last-child{border-bottom:none}.cc2 .cl2{color:var(--text-secondary);font-family:var(--font-mono);font-size:10px}.cc2 .cv2{font-family:var(--font-mono);font-weight:600}
+  .cvd{margin-top:14px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:16px;box-shadow:var(--shadow-sm)}.cvd h4{font-size:13px;margin-bottom:8px}.cvd .vt{font-size:13px;line-height:1.6;color:var(--text-secondary)}.ce{text-align:center;padding:40px;color:var(--text-muted)}
+  @media(max-width:900px){.cr2{grid-template-columns:1fr}}
+  /* LOG */
+  .lp{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;margin-top:14px;overflow:hidden;box-shadow:var(--shadow-sm)}.lh{padding:8px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;cursor:pointer}.lh span{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}.lb2{max-height:180px;overflow-y:auto;padding:8px 12px;font-family:var(--font-mono);font-size:10px;line-height:1.8;color:var(--text-secondary);display:none}.lb2.open{display:block}.le{display:flex;gap:8px}.lt{color:var(--text-muted);min-width:65px}.lm.error{color:var(--red)}.lm.success{color:var(--green)}.lm.warn{color:var(--amber)}
+  /* METHODOLOGY */
+  .meth{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:18px;font-size:12px;line-height:1.7;color:var(--text-secondary);box-shadow:var(--shadow-sm)}.meth h3{color:var(--text-primary);margin-bottom:10px;font-size:13px}.meth code{font-family:var(--font-mono);background:var(--bg-primary);padding:1px 5px;border-radius:3px;font-size:11px;color:var(--cyan)}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.g3>div{background:var(--bg-primary);border-radius:8px;padding:10px}.g3 .ft{font-family:var(--font-mono);font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);margin-bottom:4px}.g3 .fv{font-family:var(--font-mono);font-size:12px;color:var(--text-primary)}
+  /* FOOTER */
+  .ftr{background:var(--bg-secondary);border-top:1px solid var(--border);padding:14px 20px;margin-top:30px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}.ftr-l{display:flex;align-items:center;gap:14px}.fv2{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:8px}.vb{background:var(--cyan-dim);color:var(--cyan);padding:2px 7px;border-radius:4px;font-weight:600;font-size:10px}.ftr-r{font-family:var(--font-mono);font-size:10px;color:var(--text-muted)}.clt{color:var(--cyan);cursor:pointer;border:none;background:none;font-family:var(--font-mono);font-size:10px;text-decoration:underline}.clp{display:none;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;margin:10px 20px 0;padding:16px;box-shadow:var(--shadow-sm)}.clp.open{display:block}.cle{display:flex;gap:14px;padding:8px 0;border-bottom:1px solid var(--border);font-size:11px}.cle:last-child{border-bottom:none}.clv{font-family:var(--font-mono);font-weight:600;color:var(--cyan);min-width:40px}.cld{font-family:var(--font-mono);color:var(--text-muted);min-width:85px;font-size:10px}.clc{color:var(--text-secondary);line-height:1.5}.clt2{display:inline-block;font-family:var(--font-mono);font-size:8px;font-weight:600;padding:1px 5px;border-radius:3px;text-transform:uppercase;margin-right:3px}.clf{background:var(--green-bg);color:var(--green)}.clx{background:var(--amber-bg);color:var(--amber)}.clu{background:var(--purple-dim);color:var(--purple)}
+  .rtm{font-family:var(--font-mono);font-size:10px;color:var(--text-muted)}.evh{padding:2px 5px;border-radius:4px;font-weight:600;font-size:11px}.evh.pos{background:var(--green-bg);color:var(--green)}.evh.neg{background:var(--red-bg);color:var(--red)}
+  a.ml{color:var(--cyan);text-decoration:none;border-bottom:1px dashed var(--cyan-dim)}a.ml:hover{border-bottom-style:solid}
+  @media(max-width:768px){.g3{grid-template-columns:1fr}.hdr{padding:10px 14px}.main{padding:10px 14px}.sr{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div id="gtip"></div>
+<div class="hdr">
+  <div class="hdr-l">
+    <div class="logo"><span class="d">DERIBIT</span><span class="x">×</span><span class="p">POLYMARKET</span></div>
+    <div class="sp"><div class="sd" id="sDot"></div><span id="sTxt">Init...</span></div>
+  </div>
+  <div class="hdr-c">
+    <div class="cg"><label>DTE</label><select id="dteF"><option value="0-3">0–3d</option><option value="4-7" selected>4–7d</option><option value="8-14">8–14d</option><option value="15-30">15–30d</option><option value="31-999">30d+</option><option value="0-999">All</option></select><span class="tq" data-tip="<strong>Filtro Days To Expiry</strong> — Muestra solo contratos y mercados que vencen dentro de este rango de días. Afecta a TODAS las tablas y al análisis de divergencias.">?</span></div>
+    <div class="cg"><label>Min Edge</label><select id="minD"><option value="0">All</option><option value="2">≥2%</option><option value="5" selected>≥5%</option><option value="10">≥10%</option></select><span class="tq" data-tip="<strong>Divergencia mínima</strong> — Solo muestra oportunidades donde la diferencia entre Deribit y Polymarket sea al menos este %. Divergencias menores a 5% suelen no ser rentables después de comisiones.">?</span></div>
+    <div class="cg"><label>Auto</label><select id="autoR"><option value="0">Off</option><option value="60" selected>60s</option><option value="300">5m</option></select><span class="tq" data-tip="<strong>Auto-refresh</strong> — Cada cuántos segundos se recarga automáticamente toda la información de ambas plataformas.">?</span></div>
+    <span class="rtm" id="rtm"></span>
+    <button class="btn btn-p" id="rBtn" onclick="runScan()">⟳ Scan</button>
+    <div class="tt" onclick="toggleTheme()"><div class="tt-l"><span>☀️</span><span>🌙</span></div></div>
+  </div>
+</div>
+<div class="main">
+  <div class="sr">
+    <div class="sc"><div class="lb">BTC Spot <span class="tq" data-tip="<strong>Precio actual de Bitcoin</strong> según el índice de Deribit. Se actualiza en cada scan.">?</span></div><div class="vl cy" id="xSpot">—</div><div class="sb" id="xSpotS">...</div></div>
+    <div class="sc"><div class="lb">Deribit Opts <span class="tq" data-tip="<strong>Opciones con Greeks cargados</strong> dentro del rango DTE seleccionado. Solo opciones con delta calculado son útiles para el análisis.">?</span></div><div class="vl" id="xDer">—</div><div class="sb" id="xDerS">—</div></div>
+    <div class="sc"><div class="lb">Polymarket <span class="tq" data-tip="<strong>Mercados de predicción</strong> sobre BTC encontrados en Polymarket dentro del rango DTE. La app busca preguntas sobre precio de Bitcoin.">?</span></div><div class="vl" id="xPoly">—</div><div class="sb" id="xPolyS">—</div></div>
+    <div class="sc"><div class="lb">EV+ Found <span class="tq" data-tip="<strong>Oportunidades con EV positivo</strong> — Número de divergencias donde el beneficio esperado es mayor que 0. Son las oportunidades potencialmente rentables.">?</span></div><div class="vl gr" id="xDiv">—</div><div class="sb" id="xDivS">—</div></div>
+    <div class="sc"><div class="lb">Max Edge <span class="tq" data-tip="<strong>Mayor divergencia encontrada</strong> — La diferencia más grande entre lo que dice Deribit y lo que dice Polymarket. Cuanto mayor, más potencial (pero verificar calidad del match).">?</span></div><div class="vl am" id="xEdge">—</div><div class="sb" id="xEdgeS">—</div></div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-tab="divergences">⚡ Divergences</button>
+    <button class="tab" data-tab="deribit">Deribit</button>
+    <button class="tab" data-tab="polymarket">Polymarket</button>
+    <button class="tab" data-tab="probability">📊 Probability</button>
+    <button class="tab" data-tab="manual">✋ Manual Check</button>
+    <button class="tab" data-tab="comparator">🔍 Comparator</button>
+    <button class="tab" data-tab="whales">🐋 Whales</button>
+    <button class="tab" data-tab="methodology">Methodology</button>
+  </div>
+
+  <div class="pnl active" id="panel-divergences">
+    <div class="tw"><div class="tt-h"><span>EV+ Opportunities — by Edge</span><span class="bdg" id="dCt">0</span></div><div class="st"><table><thead><tr>
+      <th class="so" data-s="expiry" data-t="div">Expiry<span class="si">⇅</span></th>
+      <th class="so" data-s="dte" data-t="div">DTE<span class="tq" data-tip="<strong>Días para vencimiento</strong> — Cuántos días faltan para que expire la opción/mercado. 0.5d = 12 horas.">?</span><span class="si">⇅</span></th>
+      <th>Strike<span class="tq" data-tip="<strong>Precio objetivo</strong> — El precio de BTC que marca la frontera. Debajo aparece la pregunta original de Polymarket.">?</span></th>
+      <th>Match<span class="tq" data-tip="<strong>¿Cómo de bien coinciden?</strong><br>🟢 Exact = misma pregunta, precio casi idéntico<br>🟡 Close = parecido pero no exacto<br>🔴 Approx = coincidencia solo por fecha, poco fiable">?</span></th>
+      <th class="r so" data-s="deribitProb" data-t="div">Deribit<span class="tq" data-tip="<strong>Prob. implícita Deribit</strong> = |delta call| ≈ P(BTC>K). Risk-neutral.">?</span><span class="si">⇅</span></th>
+      <th class="r so" data-s="polyProb" data-t="div">Poly<span class="tq" data-tip="<strong>Lo que dice Polymarket</strong> — Precio de comprar &quot;Yes&quot;. Si cuesta $0.50, el mercado cree que hay un 50% de probabilidad.">?</span><span class="si">⇅</span></th>
+      <th class="r so" data-s="divergence" data-t="div">Diverg.<span class="tq" data-tip="<strong>La diferencia</strong> entre lo que dice Deribit y Polymarket. Si es positiva (+), Polymarket está &quot;barato&quot;. Si es negativa (-), está &quot;caro&quot;.">?</span><span class="si">⇅</span></th>
+      <th>Vis<span class="tq" data-tip="<strong>Barra visual de divergencia</strong> — Verde a la derecha = divergencia positiva (Polymarket infravalora). Roja a la izquierda = divergencia negativa (Polymarket sobrevalora). Cuanto más larga la barra, mayor la diferencia.">?</span></th>
+      <th>Action<span class="tq" data-tip="<strong>Qué hacer</strong> — BUY YES: comprar &quot;Sí&quot; en Polymarket (el mercado infravalora). BUY NO: comprar &quot;No&quot; (el mercado sobrevalora).">?</span></th>
+      <th class="r so" data-s="ev" data-t="div">EV/$1<span class="tq" data-tip="<strong>Ganancia esperada</strong> — Si apuestas $1, cuánto ganarías de media. Ej: 15¢ = ganas 15 céntimos por cada dólar a largo plazo.">?</span><span class="si">⇅</span></th>
+      <th class="r so" data-s="kelly" data-t="div">Kelly<span class="tq" data-tip="<strong>Tamaño óptimo</strong> — Qué % de tu capital total deberías apostar. 20% = no pongas más del 20% de tu bankroll. En la práctica usa la mitad.">?</span><span class="si">⇅</span></th>
+      <th class="r">Best<span class="tq" data-tip="<strong>¿Dónde es más barato apostar?</strong><br>🎯 Poly = Polymarket es más barato (Yes price &lt; delta Deribit).<br>🏛️ Deribit = la opción equivalente en Deribit es más barata.<br><br>Si Poly es más barato Y tiene EV+, es una buena oportunidad.">?</span></th>
+      <th>Link<span class="tq" data-tip="<strong>Ir a Polymarket</strong> — Abre el mercado directamente en Polymarket para ver más detalles o comprar.">?</span></th>
+    </tr></thead><tbody id="dTb"></tbody></table></div></div>
+  </div>
+
+  <div class="pnl" id="panel-deribit">
+    <div class="tw"><div class="tt-h"><span>Deribit BTC Options</span><span class="bdg" id="derCt">0</span></div><div class="st"><table><thead><tr>
+      <th>Instrument</th><th class="so" data-s="dte" data-t="der">Expiry<span class="si">⇅</span></th><th>DTE</th>
+      <th class="r so" data-s="strike" data-t="der">Strike<span class="si">⇅</span></th><th>Type</th>
+      <th class="r so" data-s="markPrice" data-t="der">Mark<span class="si">⇅</span></th>
+      <th class="r so" data-s="iv" data-t="der">IV%<span class="tq" data-tip="<strong>Volatilidad implícita</strong> — Cuánto espera el mercado que se mueva BTC en un año. IV alta = esperan movimientos grandes.">?</span><span class="si">⇅</span></th>
+      <th class="r so" data-s="delta" data-t="der">Delta<span class="tq" data-tip="<strong>Delta</strong> — Sensibilidad de la opción al precio de BTC. Usamos su valor absoluto como proxy de probabilidad.">?</span><span class="si">⇅</span></th>
+      <th class="r so" data-s="pItm" data-t="der">P(ITM)<span class="tq" data-tip="<strong>Probabilidad de ganar</strong> — Probabilidad de que la opción venza &quot;in the money&quot; (con valor). Es el |delta|.">?</span><span class="si">⇅</span></th>
+      <th class="r">Bid</th><th class="r">Ask</th>
+      <th class="r">Spread<span class="tq" data-tip="<strong>Coste de operar</strong> — Diferencia entre precio de compra y venta como % del precio. Menor = más barato entrar.">?</span></th>
+      <th class="r so" data-s="volume" data-t="der">Vol<span class="si">⇅</span></th>
+      <th class="r so" data-s="openInterest" data-t="der">OI<span class="si">⇅</span></th>
+    </tr></thead><tbody id="derTb"></tbody></table></div></div>
+  </div>
+
+  <div class="pnl" id="panel-polymarket">
+    <div class="tw"><div class="tt-h"><span>Polymarket — BTC Markets</span><span class="bdg" id="pCt">0</span></div><div class="st"><table><thead><tr>
+      <th>Market</th><th class="so" data-s="dte" data-t="poly">DTE<span class="si">⇅</span></th>
+      <th>Parsed<span class="tq" data-tip="<strong>Cómo la app interpreta la pregunta</strong> — ↑ABOVE = &quot;BTC por encima de X&quot;, ↓BELOW = &quot;BTC por debajo de X&quot;, ↔RANGE = &quot;entre X e Y&quot;.">?</span></th>
+      <th class="r so" data-s="yesPrice" data-t="poly">Yes<span class="si">⇅</span></th>
+      <th class="r">No</th>
+      <th class="r">Spread<span class="tq" data-tip="<strong>Coste de operar</strong> — Si Yes+No suman más de $1, la diferencia es el spread. Menor = mercado más eficiente.">?</span></th>
+      <th class="r so" data-s="volume" data-t="poly">Volume<span class="si">⇅</span></th>
+      <th class="r so" data-s="liquidity" data-t="poly">Liquidity<span class="si">⇅</span></th>
+      <th>Link</th>
+    </tr></thead><tbody id="pTb"></tbody></table></div></div>
+  </div>
+
+  <!-- ═══ PROBABILITY CALCULATOR ═══ -->
+  <div class="pnl" id="panel-probability">
+    <div class="cf">
+      <div class="cf-f"><label>Strike ($)</label><input type="number" id="pStk" placeholder="75000" style="width:130px"></div>
+      <div class="cf-f"><label>Direction</label><select id="pDir"><option value="above">BTC Above</option><option value="below">BTC Below</option></select></div>
+      <div class="cf-f"><label>DTE (days)</label><div style="display:flex;align-items:center;gap:4px"><input type="number" id="pDte" value="3" min="0.1" max="30" step="0.1" style="width:80px"><span class="tq" data-tip="<strong>Puedes usar decimales</strong>: 0.3 = ~7 horas, 0.5 = 12 horas, 1 = 24 horas. Para mercados que vencen hoy, usa el DTE en fracciones de día.">?</span></div></div>
+      <div class="cf-f"><label>History</label><div style="display:flex;align-items:center;gap:4px"><select id="pHist"><option value="365" selected>1 year</option><option value="180">6 months</option><option value="90">3 months</option></select><span class="tq" data-tip="<strong>Período histórico</strong> — Cuántos días de historial de BTC usar para calcular la probabilidad. 1 año = más muestras pero incluye regímenes diferentes. 3 meses = más relevante al entorno actual.">?</span></div></div>
+      <button class="btn btn-p" onclick="runProb()">📊 Calculate</button>
+      <div style="border-left:1px solid var(--border);height:36px;align-self:flex-end"></div>
+      <button class="btn" style="background:var(--green);color:#fff;border-color:var(--green);font-weight:600" onclick="runProbScan()">🔍 Scan EV+<span class="tq" data-tip="<strong>Escaneo automático</strong> — Usa solo el DTE. Busca TODOS los mercados de Polymarket cercanos a ese DTE, calcula la probabilidad histórica de cada uno, y muestra cuáles tienen EV positivo.">?</span></button>
+    </div>
+    <div id="pOut"><div class="ce">Elige un strike y pulsa Calculate para un análisis detallado, o configura solo el DTE y pulsa <strong>Scan EV+</strong> para encontrar automáticamente todas las oportunidades.</div></div>
+  </div>
+
+  <!-- ═══ MANUAL CHECK ═══ -->
+  <div class="pnl" id="panel-manual">
+    <div class="meth" style="padding:14px;margin-bottom:14px">
+      <span style="font-size:14px;font-weight:700">✋ Pre-ejecución</span>
+      <span style="font-size:12px;color:var(--text-muted);margin-left:10px">Introduce los datos exactos que ves en Deribit y Polymarket. Sin APIs, sin parsing — solo tus números.</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+      <!-- DERIBIT SIDE -->
+      <div class="cc2" style="border:2px solid var(--cyan)">
+        <h4 style="display:flex;align-items:center;gap:8px;margin-bottom:14px"><span class="cc" style="font-weight:700;font-size:15px">🏛️ DERIBIT</span></h4>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="cf-f"><label>Strike ($)</label><input type="number" id="mDStrike" placeholder="74000" style="width:100%"></div>
+          <div class="cf-f"><label>Tipo</label><select id="mDType" style="width:100%"><option value="call">CALL (apuesta a que sube)</option><option value="put">PUT (apuesta a que baja)</option></select></div>
+          <div class="cf-f"><label>Prima / Precio de la opción ($)<span class="tq" data-tip="<strong>El precio que pagas</strong> por comprar 1 contrato de la opción. Lo ves en la columna Ask de Deribit. Ejemplo: si Ask = 0.0015 BTC y BTC = $70,000 → prima ≈ $105.">?</span></label><input type="number" id="mDPremium" placeholder="105" step="0.01" style="width:100%"></div>
+          <div class="cf-f"><label>DTE (días)<span class="tq" data-tip="<strong>Días hasta vencimiento</strong> de la opción.">?</span></label><input type="number" id="mDDte" placeholder="2" step="0.1" style="width:100%"></div>
+          <div class="cf-f"><label>IV % (opcional)<span class="tq" data-tip="<strong>Implied Volatility</strong> — lo ves en Deribit junto a la opción. Opcional, para referencia.">?</span></label><input type="number" id="mDIV" placeholder="55" step="0.1" style="width:100%"></div>
+        </div>
+      </div>
+
+      <!-- POLYMARKET SIDE -->
+      <div class="cc2" style="border:2px solid var(--amber)">
+        <h4 style="display:flex;align-items:center;gap:8px;margin-bottom:14px"><span class="ac" style="font-weight:700;font-size:15px">🎯 POLYMARKET</span></h4>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="cf-f"><label>Pregunta del mercado</label><input type="text" id="mPQuestion" placeholder="Will BTC be above $74,000 on March 26?" style="width:100%"></div>
+          <div class="cf-f"><label>Precio Yes (¢)<span class="tq" data-tip="<strong>Cuánto cuesta comprar Yes</strong> en céntimos. Ej: si ves 3.2% en Polymarket, pon 3.2. Esto equivale a $0.032 por contrato, con payout de $1 si ganas.">?</span></label><input type="number" id="mPYes" placeholder="3.2" step="0.1" style="width:100%"></div>
+          <div class="cf-f"><label>Precio No (¢)<span class="tq" data-tip="<strong>Cuánto cuesta comprar No</strong>. Normalmente ≈ 100 − Yes. Ej: si Yes = 3.2¢, No ≈ 96.8¢.">?</span></label><input type="number" id="mPNo" placeholder="96.8" step="0.1" style="width:100%"></div>
+          <div class="cf-f"><label>DTE (días)</label><input type="number" id="mPDte" placeholder="2" step="0.1" style="width:100%"></div>
+          <div class="cf-f"><label>Dirección<span class="tq" data-tip="<strong>¿Qué apuesta es?</strong> ABOVE = BTC supera el precio. BELOW = BTC cae bajo el precio.">?</span></label><select id="mPDir" style="width:100%"><option value="above">ABOVE (BTC supera el strike)</option><option value="below">BELOW (BTC cae bajo el strike)</option></select></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px">
+      <div class="cf-f"><label>BTC Spot actual ($)<span class="tq" data-tip="<strong>Precio actual de BTC</strong>. Se auto-rellena del scan, pero puedes corregirlo.">?</span></label><input type="number" id="mSpot" placeholder="70900" style="width:130px"></div>
+      <div class="cf-f"><label>Tu bankroll ($)<span class="tq" data-tip="<strong>Capital total</strong> que tienes disponible para operar. Se usa para calcular el tamaño de posición con Kelly.">?</span></label><input type="number" id="mBankroll" placeholder="1000" style="width:130px"></div>
+      <button class="btn btn-p" style="align-self:flex-end;font-size:13px;padding:8px 24px" onclick="runManual()">✋ Analizar</button>
+    </div>
+
+    <div id="mOut"></div>
+  </div>
+
+  <div class="pnl" id="panel-comparator">
+    <div class="cf">
+      <div class="cf-f"><label>Strike ($)</label><input type="number" id="cStk" placeholder="85000" style="width:120px"></div>
+      <div class="cf-f"><label>Direction</label><select id="cDir"><option value="above">BTC Above</option><option value="below">BTC Below</option></select></div>
+      <div class="cf-f"><label>Target DTE</label><input type="number" id="cDte" value="3" style="width:70px"><span class="tq" data-tip="<strong>DTE objetivo</strong> — Busca contratos y mercados que venzan alrededor de este número de días. Prioriza matches con vencimiento idéntico o lo más cercano posible.">?</span></div>
+      <button class="btn btn-p" onclick="runComp()">🔍 Compare</button>
+    </div>
+    <div id="cOut"><div class="ce">Define strike, dirección y DTE. Pulsa Compare para buscar matches en ambos exchanges.</div></div>
+  </div>
+
+  <!-- ═══ WHALES ═══ -->
+  <div class="pnl" id="panel-whales">
+    <div class="tw"><div class="tt-h"><span>🐋 Unusual Activity — Volume anomalies & OTM interest</span><span class="bdg" id="wCt">0</span></div>
+    <div class="st"><table><thead><tr>
+      <th>Market</th>
+      <th>DTE</th>
+      <th class="r so" data-s="whaleScore" data-t="whale">Score<span class="tq" data-tip="<strong>Whale Score</strong> — Combina: volumen relativo vs otros mercados del mismo evento + cuánto de OTM está + si la divergencia con Deribit coincide. Puntuación 0-100. Mayor = más sospechoso.">?</span><span class="si">⇅</span></th>
+      <th class="r">Yes Price</th>
+      <th class="r"><span class="tq" data-tip="<strong>Vol Ratio</strong> — Volumen de este mercado dividido por la mediana de volumen de su evento. >2x = actividad inusual. >5x = muy sospechoso.">?</span> Vol Ratio</th>
+      <th class="r"><span class="tq" data-tip="<strong>OTM Score</strong> — Cuanto más lejos está el precio de 50%, más OTM está. Un mercado con Yes=5% pero volumen alto es sospechoso: alguien compra seguros baratos.">?</span> OTM</th>
+      <th>Divergence<span class="tq" data-tip="<strong>Alineación con Deribit</strong> — Si Deribit también ve este mercado como infravalorado/sobrevalorado, la señal whale se refuerza (doble confirmación).">?</span></th>
+      <th>Signal</th>
+      <th class="r">Volume</th>
+      <th>Link</th>
+    </tr></thead><tbody id="wTb"></tbody></table></div></div>
+    <div class="meth" style="margin-top:14px">
+      <h3>🐋 ¿Cómo funciona la detección de whales?</h3>
+      <p>Analizamos cada mercado BTC de Polymarket buscando patrones inusuales:</p>
+      <p style="margin-top:8px"><strong style="color:var(--cyan)">1. Volumen relativo:</strong> Comparamos el volumen de cada sub-mercado contra la mediana de su evento. Si "$74,000" tiene 5x más volumen que "$70,000" dentro de "Bitcoin above __ on March 27", alguien está acumulando en ese strike.</p>
+      <p style="margin-top:6px"><strong style="color:var(--cyan)">2. Actividad OTM:</strong> Mercados con Yes &lt; 15% (muy improbables) que tienen volumen desproporcionado → alguien compra "seguros baratos" como cobertura o por información.</p>
+      <p style="margin-top:6px"><strong style="color:var(--cyan)">3. Confirmación Deribit:</strong> Si además hay divergencia con Deribit en la misma dirección, la señal se refuerza → triple confirmación.</p>
+      <p style="margin-top:8px"><strong>Limitaciones:</strong> No podemos ver órdenes individuales ni wallets sin la API de pago de PolymarketAnalytics. Este análisis es por volumen agregado, no por trader.</p>
+    </div>
+  </div>
+
+  <div class="pnl" id="panel-methodology">
+    <div class="meth">
+      <h3>📖 ¿Cómo funciona esta herramienta?</h3>
+      <p style="margin-bottom:14px">Esta app compara <strong>dos mercados diferentes</strong> que apuestan sobre lo mismo: el precio futuro de Bitcoin. Si uno dice que algo es muy probable y el otro dice que no, hay una oportunidad de beneficio.</p>
+
+      <h3>🏛️ Los dos mercados</h3>
+      <div class="g3">
+        <div><div class="ft">Deribit (opciones)</div><div class="fv" style="font-size:11px">Mercado de opciones sobre BTC. Una opción "call" a $80,000 te da derecho a comprar BTC a ese precio. Cuanto más probable sea que BTC supere ese precio, más cara es la opción.</div>
+        <p style="font-size:10px;color:var(--text-muted);margin-top:6px">Sacamos la probabilidad del <strong>delta</strong>: un número de 0 a 1 que indica cuánto se mueve el precio de la opción si BTC sube $1. Delta de 0.70 ≈ 70% de probabilidad de que BTC supere ese precio.</p></div>
+        <div><div class="ft">Polymarket (apuestas)</div><div class="fv" style="font-size:11px">Mercado de predicciones. La gente compra "Yes" o "No" sobre preguntas como "¿Bitcoin superará $85K el viernes?". Si cuesta $0.60 comprar "Yes", el mercado cree que hay un 60% de probabilidad.</div>
+        <p style="font-size:10px;color:var(--text-muted);margin-top:6px">Si ganas, cobras $1. Tu beneficio = $1 − lo que pagaste.</p></div>
+        <div><div class="ft">La divergencia</div><div class="fv" style="font-size:11px">Si Deribit dice 70% y Polymarket dice 50%, hay una diferencia del 20%. Eso sugiere que Polymarket está "barato" → comprar "Yes" ahí tiene valor esperado positivo.</div>
+        <p style="font-size:10px;color:var(--text-muted);margin-top:6px">Divergencia = lo que dice Deribit − lo que dice Polymarket.</p></div>
+      </div>
+
+      <h3 style="margin-top:16px">💰 ¿Qué significa cada métrica?</h3>
+      <p><strong style="color:var(--cyan)">EV por $1</strong> — "Expected Value". Si pones $1 en esta apuesta muchas veces, cuánto ganarías de media. Ejemplo: 15¢ significa que por cada $1, esperas ganar $0.15 a largo plazo.</p>
+      <p style="margin-top:8px"><strong style="color:var(--cyan)">Kelly %</strong> — Cuánto % de tu dinero total deberías apostar según la fórmula de Kelly (que maximiza el crecimiento del capital a largo plazo). Si dice 20%, apostar más del 20% de tu bankroll aumenta el riesgo innecesariamente. <em>En la práctica, mucha gente usa "medio Kelly" (la mitad) para ser más conservador.</em></p>
+
+      <h3 style="margin-top:16px">🎯 Calidad del match</h3>
+      <p>No siempre encontramos una opción en Deribit que coincida exactamente con la pregunta de Polymarket. Por eso indicamos la calidad:</p>
+      <p style="margin-top:6px"><span class="mq mq-e">exact</span> La opción y la pregunta hablan de lo mismo: misma dirección (above/below), precio muy parecido (±2%), y vencimiento similar. <strong>Fiable.</strong></p>
+      <p style="margin-top:4px"><span class="mq mq-c">close</span> Parecido pero no exacto: precio ±5% o el vencimiento difiere unos días. <strong>Usar con cautela.</strong></p>
+      <p style="margin-top:4px"><span class="mq mq-a">approx</span> Solo coincide por fecha, no verificamos que la pregunta sea equivalente. <strong>No fiable para operar.</strong></p>
+
+      <h3 style="margin-top:16px">🔄 Spreads y costes</h3>
+      <p>Operar tiene un coste: el <strong>spread</strong> (diferencia entre precio de compra y venta).</p>
+      <p style="margin-top:6px"><strong>Deribit</strong>: Spread = (precio Ask − precio Bid) / precio Mark. Ejemplo: spread del 5% significa que pierdes un 5% solo por entrar.</p>
+      <p style="margin-top:4px"><strong>Polymarket</strong>: Spread = cuánto se desvían Yes+No de sumar exactamente $1. Si Yes=$0.60 y No=$0.42, la suma es $1.02, spread del 2%.</p>
+      <p style="margin-top:6px">La columna "Cost" te dice cuál plataforma es más barata. Si la divergencia es del 8% pero el spread es del 10%, <strong>no merece la pena</strong>.</p>
+
+      <h3 style="margin-top:16px">⚠️ Cosas a tener en cuenta</h3>
+      <p>• La probabilidad de Deribit es "risk-neutral" (asume que nadie tiene aversión al riesgo), no es exactamente la probabilidad real<br>
+      • Las comisiones reducen el beneficio real: ~0.03% en Deribit, ~2% en Polymarket<br>
+      • Polymarket puede tener poca liquidez → difícil entrar/salir con cantidades grandes<br>
+      • Los matches "approx" pueden ser engañosos — una pregunta como "¿Bitcoin bajará a $66K?" no es lo mismo que "¿BTC estará por encima de $66K?"<br>
+      • Esta herramienta no es consejo financiero. Haz tu propia investigación.</p>
+    </div>
+  </div>
+
+  <div class="lp"><div class="lh" onclick="document.getElementById('lBd').classList.toggle('open')"><span>▸ Log</span><span id="lCt">0</span></div><div class="lb2" id="lBd"></div></div>
+</div>
+
+<div class="clp" id="clP">
+  <h3 style="font-size:13px;margin-bottom:10px">Changelog</h3>
+  <div class="cle"><span class="clv">5.10</span><span class="cld">2026-03-25</span><div class="clc"><span class="clt2 clx">fix</span>Manual Check: tabla de escenarios reemplaza la comparativa simple — muestra P&L en 5 escenarios (barely crosses, +2%, +5%, +10%, pierde) <span class="clt2 clx">fix</span>DTE ahora afecta la probabilidad histórica correctamente <span class="clt2 clx">fix</span>Eliminada recomendación confusa "Polymarket destaca" — reemplazada por guía clara "cuándo usar cada plataforma" <span class="clt2 clf">feat</span>Cards Poly vs Deribit: cuándo gana cada una según tu escenario esperado</div></div>
+  <div class="cle"><span class="clv">5.00</span><span class="cld">2026-03-24</span><div class="clc"><span class="clt2 clf">feat</span>✋ Manual Check: nueva pestaña para verificación pre-ejecución con datos manuales <span class="clt2 clf">feat</span>Input side-by-side: Deribit (strike, prima, tipo, DTE, IV) vs Polymarket (Yes/No price, DTE, dirección) <span class="clt2 clf">feat</span>Comparativa con $100: contratos, payout, ROI, pérdida máx <span class="clt2 clf">feat</span>Veredicto EV con probabilidad histórica + sizing Kelly con bankroll personalizado <span class="clt2 clf">feat</span>Recomendación de ejecución: cuál plataforma es mejor según perfil de la apuesta</div></div>
+  <div class="cle"><span class="clv">4.50</span><span class="cld">2026-03-24</span><div class="clc"><span class="clt2 clf">feat</span>Probability Calculate: nueva sección "¿Dónde es más barato apostar?" con cards Poly vs Deribit y % de ahorro <span class="clt2 clf">feat</span>Probability Scan: columna "Best" indica plataforma más barata por fila <span class="clt2 clf">feat</span>Divergences: columna Cost renombrada a "Best" con 🎯 Poly / 🏛️ Deribit <span class="clt2 clf">feat</span>Comparator verdict: sección de ejecución con comparativa clara de costes</div></div>
+  <div class="cle"><span class="clv">4.40</span><span class="cld">2026-03-24</span><div class="clc"><span class="clt2 clf">feat</span>🔍 Scan EV+: escanea automáticamente TODOS los mercados de Polymarket para un DTE dado y muestra cuáles tienen EV+ <span class="clt2 clf">feat</span>Tabla de resultados con 4 estimaciones de probabilidad por mercado, edge, EV, Kelly, y consensus <span class="clt2 clf">feat</span>Highlight de mejor oportunidad con link directo a Polymarket <span class="clt2 clf">feat</span>Consensus indicator: 🔥 si todos los modelos coinciden</div></div>
+  <div class="cle"><span class="clv">4.30</span><span class="cld">2026-03-24</span><div class="clc"><span class="clt2 clf">feat</span>DTE acepta decimales: 0.3 = 7h, 0.5 = 12h. Para mercados que vencen hoy <span class="clt2 clf">feat</span>Simulación sub-diaria: escala retornos diarios por fracción de día <span class="clt2 clx">fix</span>Barras comparativas centradas con flexbox <span class="clt2 clx">fix</span>Tooltip History ya no desplaza el formulario</div></div>
+  <div class="cle"><span class="clv">4.20</span><span class="cld">2026-03-24</span><div class="clc"><span class="clt2 clf">feat</span>📊 Probability Calculator: nueva pestaña con 4 estimaciones de probabilidad <span class="clt2 clf">feat</span>Simulación histórica: usa retornos reales de BTC (CoinGecko API) <span class="clt2 clf">feat</span>Modelo log-normal: P(BTC>K) con volatilidad y drift calculados del historial <span class="clt2 clf">feat</span>Auto-match con Deribit delta y Polymarket Yes para comparar <span class="clt2 clf">feat</span>EV analysis con detección de convergencia entre modelos <span class="clt2 clu">ui</span>Barras comparativas visuales de las 4 estimaciones</div></div>
+  <div class="cle"><span class="clv">4.10</span><span class="cld">2026-03-24</span><div class="clc"><span class="clt2 clx">fix</span>MAX EDGE ahora muestra el nombre del mercado y es clickable <span class="clt2 clx">fix</span>VIS: tooltip añadido explicando la barra visual <span class="clt2 clf">feat</span>🐋 Whale Signals: nueva pestaña de detección de actividad inusual <span class="clt2 clf">feat</span>Whale Score (0-100) combinando vol ratio, OTM anomaly y Deribit alignment <span class="clt2 clf">feat</span>Señales 🔥 STRONG / ⚡ WATCH basadas en score + divergencia</div></div>
+  <div class="cle"><span class="clv">4.00</span><span class="cld">2026-03-24</span><div class="clc"><span class="clt2 clx">fix</span>CRITICAL: Deribit no tiene opciones para todos los días (huecos los fines de semana). Ahora el matching busca la expiración MÁS CERCANA (max 3d gap) en vez de filtrar estrictamente por rango DTE <span class="clt2 clf">feat</span>DTE gap warning: muestra "⚠ 2.5d gap" cuando Deribit y Polymarket tienen vencimientos distintos <span class="clt2 clf">feat</span>Log de expiraciones Deribit disponibles para contexto <span class="clt2 clu">ui</span>Columna Expiry muestra D:Xd P:Yd para ver ambos vencimientos</div></div>
+  <div class="cle"><span class="clv">3.60</span><span class="cld">2026-03-24</span><div class="clc"><span class="clt2 clx">fix</span>CRITICAL: Greeks fetch ahora PRIORIZA opciones dentro del rango DTE seleccionado (antes las primeras 150 por DTE eran todas 0-3d y las de 4-7d nunca recibían greeks) <span class="clt2 clf">feat</span>Log DTE distribution de Deribit greeks para verificar cobertura</div></div>
+  <div class="cle"><span class="clv">3.50</span><span class="cld">2026-03-24</span><div class="clc"><span class="clt2 clx">fix</span>DTE: prioridad evento padre para fecha (antes fallback, ahora es primera opción) <span class="clt2 clx">fix</span>Sub-mercados sin fecha en la pregunta ahora heredan correctamente del título del evento <span class="clt2 clf">feat</span>groupItemTitle usado para threshold cuando question es genérica <span class="clt2 clf">feat</span>Diagnóstico: dump del primer evento, dateSource tracker, raw event/question en log <span class="clt2 clu">ui</span>Polymarket tab: muestra [event-title/question/api] como fuente de la fecha</div></div>
+  <div class="cle"><span class="clv">3.40</span><span class="cld">2026-03-24</span><div class="clc"><span class="clt2 clx">fix</span>DTE Polymarket: ahora parsea fecha del TÍTULO DEL EVENTO además de la pregunta del mercado <span class="clt2 clx">fix</span>Mercados que solo tenían fecha en el evento padre (no en la pregunta) ahora se detectan correctamente <span class="clt2 clf">feat</span>Búsqueda ampliada: paginación (offset=100), más endpoints, búsqueda en sub-market questions <span class="clt2 clf">feat</span>Threshold extraction fallback: pregunta → evento → texto combinado <span class="clt2 clf">feat</span>Logging detallado: conteo de markets parseados/skipped, DTE samples, warnings si no hay DTE 2-8d</div></div>
+  <div class="cle"><span class="clv">3.30</span><span class="cld">2026-03-23</span><div class="clc"><span class="clt2 clx">fix</span>DTE Polymarket: ahora parsea la fecha de la pregunta ("on March 27?") en vez de usar el endDate del evento padre <span class="clt2 clx">fix</span>Comparador: arreglado ${dm.length} literal — ahora muestra número real <span class="clt2 clf">feat</span>Parser de fechas para preguntas tipo "on March 27?", "March 23-29", "by March 25" <span class="clt2 clf">feat</span>Log DTE distribution para debug <span class="clt2 clu">ui</span>Fecha parsed visible en columna DTE de tab Polymarket</div></div>
+  <div class="cle"><span class="clv">3.20</span><span class="cld">2026-03-23</span><div class="clc"><span class="clt2 clx">fix</span>DTE filter ahora filtra AMBOS lados (Deribit Y Polymarket) en divergencias <span class="clt2 clx">fix</span>Comparador reescrito: busca por DTE target con prioridad a vencimientos iguales <span class="clt2 clx">fix</span>Cajas summary ya no muestran vacías (mostraban — en vez de 0) <span class="clt2 clx">fix</span>Match de divergencias limitado a max ±2 días de diferencia entre ambos lados <span class="clt2 clf">feat</span>Tooltips en header: summary cards y controles explicados <span class="clt2 clf">feat</span>Polymarket: búsqueda ampliada con más endpoints y keywords <span class="clt2 clf">feat</span>Comparador muestra DTE proximity (≈ target / Xd off) <span class="clt2 clf">feat</span>Aviso si el verdict compara vencimientos muy diferentes <span class="clt2 clu">ui</span>Favicon D×P</div></div>
+  <div class="cle"><span class="clv">3.10</span><span class="cld">2026-03-23</span><div class="clc"><span class="clt2 clx">fix</span>Tooltips rehechos con JS global (ya no se tapan con overflow) <span class="clt2 clf">feat</span>Link directo a Polymarket en tabla divergencias <span class="clt2 clu">ui</span>Sección de ayuda reescrita en español claro con explicaciones accesibles</div></div>
+  <div class="cle"><span class="clv">3.00</span><span class="cld">2026-03-23</span><div class="clc"><span class="clt2 clf">feat</span>Matching semántico above/below/between/dip/reach <span class="clt2 clf">feat</span>Comparador directo strike+DTE <span class="clt2 clf">feat</span>Spread comparison Deribit vs Poly <span class="clt2 clx">fix</span>DTE filters 0-3/4-7/8-14/15-30/30+ <span class="clt2 clx">fix</span>Fetch ALL options, filter on display <span class="clt2 clx">fix</span>Tooltips rediseñados <span class="clt2 clu">ui</span>Match quality badges</div></div>
+  <div class="cle"><span class="clv">2.20</span><span class="cld">2026-03-23</span><div class="clc"><span class="clt2 clf">feat</span>Sortable columns + tooltips</div></div>
+  <div class="cle"><span class="clv">2.10</span><span class="cld">2026-03-23</span><div class="clc"><span class="clt2 clx">fix</span>CORS proxy fallback</div></div>
+  <div class="cle"><span class="clv">2.00</span><span class="cld">2026-03-23</span><div class="clc"><span class="clt2 clf">feat</span>Light/dark mode + footer</div></div>
+  <div class="cle"><span class="clv">1.00</span><span class="cld">2026-03-23</span><div class="clc"><span class="clt2 clf">feat</span>Initial release</div></div>
+</div>
+<div class="ftr">
+  <div class="ftr-l"><div class="fv2"><span class="vb">v5.10</span><span>Deribit × Polymarket Scanner</span></div><button class="clt" onclick="document.getElementById('clP').classList.toggle('open')">Changelog</button></div>
+  <div class="ftr-r">EV+ edge detection — Not financial advice</div>
+</div>
+
+<script>
+const VER='5.10';
+function toggleTheme(){const h=document.documentElement,n=h.getAttribute('data-theme')==='dark'?'light':'dark';h.setAttribute('data-theme',n);try{localStorage.setItem('dxp-theme',n)}catch(e){}}
+try{const s=localStorage.getItem('dxp-theme');if(s)document.documentElement.setAttribute('data-theme',s)}catch(e){}
+
+// Global tooltip handler — renders OUTSIDE overflow containers
+(function(){
+  const tip=document.getElementById('gtip');
+  document.addEventListener('mouseenter',function(e){
+    const tq=e.target.closest('.tq[data-tip]');
+    if(!tq)return;
+    tip.innerHTML=tq.getAttribute('data-tip');
+    tip.classList.add('show');
+    const r=tq.getBoundingClientRect();
+    let left=r.left+r.width/2-150;
+    let top=r.top-tip.offsetHeight-10;
+    if(left<8)left=8;
+    if(left+300>window.innerWidth)left=window.innerWidth-308;
+    if(top<8){top=r.bottom+10;tip.style.setProperty('--arrow','top')}
+    tip.style.left=left+'px';
+    tip.style.top=top+'px';
+  },true);
+  document.addEventListener('mouseleave',function(e){
+    if(e.target.closest&&e.target.closest('.tq[data-tip]'))tip.classList.remove('show');
+  },true);
+})();
+
+const PX=[{n:'corsproxy.io',b:u=>`https://corsproxy.io/?url=${encodeURIComponent(u)}`},{n:'allorigins',b:u=>`https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`},{n:'thingproxy',b:u=>`https://thingproxy.freeboard.io/fetch/${u}`}];
+let aP=-1;
+async function pF(url,to=8000){
+  const tf=async(u)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),to);const r=await fetch(u,{signal:c.signal});clearTimeout(t);if(!r.ok)throw new Error(r.status);return JSON.parse(await r.text())};
+  if(aP<0){try{const d=await tf(url);log('Poly direct ✓','success');return d}catch(e){log('Direct blocked → proxies...','warn')}}
+  if(aP>=0){try{const d=await tf(PX[aP].b(url));log(`Poly via ${PX[aP].n} ✓`,'success');return d}catch(e){aP=-1}}
+  for(let i=0;i<PX.length;i++){try{const d=await tf(PX[i].b(url));aP=i;log(`Poly via ${PX[i].n} ✓`,'success');return d}catch(e){log(`${PX[i].n} fail`,'warn')}}
+  throw new Error('All proxies failed');
+}
+
+const S={btcSpot:null,allOpts:[],allPoly:[],divs:[],whales:[],ri:null,cd:0};
+
+function log(m,t='info'){const lb=document.getElementById('lBd'),tm=new Date().toLocaleTimeString();lb.innerHTML+=`<div class="le"><span class="lt">${tm}</span><span class="lm ${t}">${m}</span></div>`;lb.scrollTop=lb.scrollHeight;document.getElementById('lCt').textContent=lb.querySelectorAll('.le').length}
+function setS(t,s){document.getElementById('sTxt').textContent=t;document.getElementById('sDot').className='sd '+s}
+
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.pnl').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById('panel-'+t.dataset.tab).classList.add('active')}));
+
+function getDR(){const v=document.getElementById('dteF').value,[mn,mx]=v.split('-').map(Number);return{mn,mx}}
+function fDte(a){const{mn,mx}=getDR();return a.filter(x=>x.dte>=(mn-0.5)&&x.dte<=(mx+0.5))}
+
+async function fetchDer(){
+  log('Fetching Deribit (all expiries)...');
+  try{
+    const ir=await fetch('https://www.deribit.com/api/v2/public/get_index_price?index_name=btc_usd');const id=await ir.json();S.btcSpot=id.result.index_price;log(`BTC: $${S.btcSpot.toLocaleString()}`,'success');
+    const r=await fetch('https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency=BTC&kind=option');const d=await r.json();if(!d.result)throw new Error('No data');
+    const now=Date.now(),dy=864e5;
+    const os=d.result.map(o=>{const p=o.instrument_name.split('-');if(p.length!==4)return null;const exp=pExp(p[1]);if(!exp)return null;const dte=(exp-now)/dy;if(dte<0)return null;return{instrument:o.instrument_name,expiry:exp,expiryStr:p[1],dte:Math.round(dte*10)/10,strike:parseFloat(p[2]),type:p[3],markPrice:o.mark_price*S.btcSpot,iv:o.mark_iv,bidPrice:(o.bid_price||0)*S.btcSpot,askPrice:(o.ask_price||0)*S.btcSpot,volume:o.volume||0,openInterest:o.open_interest||0,delta:null,pItm:null}}).filter(Boolean).sort((a,b)=>a.dte-b.dte||a.strike-b.strike);
+    log(`${os.length} options parsed`);
+    // CRITICAL: Prioritize greeks for options in the SELECTED DTE range
+    const{mn,mx}=getDR();
+    const allCalls=os.filter(o=>o.type==='C');
+    const allPuts=os.filter(o=>o.type==='P');
+    // Bucket 1: Options in selected DTE range (highest priority)
+    const inRangeC=allCalls.filter(o=>o.dte>=(mn-1)&&o.dte<=(mx+1));
+    const inRangeP=allPuts.filter(o=>o.dte>=(mn-1)&&o.dte<=(mx+1));
+    // Bucket 2: Nearby options (for comparator etc)
+    const nearbyC=allCalls.filter(o=>o.dte<(mn-1)||o.dte>(mx+1)).filter(o=>o.dte<=Math.max(mx+10,40));
+    const nearbyP=allPuts.filter(o=>o.dte<(mn-1)||o.dte>(mx+1)).filter(o=>o.dte<=Math.max(mx+10,40));
+    // Combine: all in-range + up to 80 nearby
+    const cs=[...inRangeC, ...nearbyC.slice(0,80)];
+    const ps=[...inRangeP, ...nearbyP.slice(0,40)];
+    log(`Greeks: ${inRangeC.length}C in ${mn}-${mx}d + ${cs.length-inRangeC.length} nearby = ${cs.length}C total, ${ps.length}P`);
+    const bg=async l=>{for(let i=0;i<l.length;i+=12){await Promise.all(l.slice(i,i+12).map(async o=>{try{const r=await fetch(`https://www.deribit.com/api/v2/public/ticker?instrument_name=${o.instrument}`);const d=await r.json();if(d.result?.greeks){o.delta=d.result.greeks.delta;o.pItm=Math.abs(d.result.greeks.delta);o.iv=d.result.mark_iv;o.bidPrice=(d.result.best_bid_price||0)*S.btcSpot;o.askPrice=(d.result.best_ask_price||0)*S.btcSpot}}catch(e){}}));if(i+12<l.length)await new Promise(r=>setTimeout(r,150))}};
+    await bg(cs);await bg(ps);S.allOpts=os;
+    const wg=os.filter(o=>o.delta!==null);
+    const derDte={};wg.forEach(o=>{const b=Math.floor(o.dte);derDte[b]=(derDte[b]||0)+1});
+    log(`Greeks done: ${wg.length}. DTE dist: ${Object.entries(derDte).sort((a,b)=>a[0]-b[0]).map(([k,v])=>`${k}d:${v}`).join(' ')}`,'success');
+    const inRange=wg.filter(o=>o.dte>=(mn-0.5)&&o.dte<=(mx+0.5));
+    log(`In ${mn}-${mx}d range: ${inRange.length} options with greeks (${inRange.filter(o=>o.type==='C').length}C)`);
+    return true;
+  }catch(e){log(`Deribit err: ${e.message}`,'error');return false}
+}
+function pExp(s){const M={JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11};const m=s.match(/^(\d{1,2})([A-Z]{3})(\d{2})$/);if(!m)return null;const mo=M[m[2]];if(mo===undefined)return null;return new Date(Date.UTC(2000+parseInt(m[3]),mo,parseInt(m[1]),8,0,0))}
+
+async function fetchPoly(){
+  log('Fetching Polymarket (broad search)...');
+  try{
+    // Multiple search strategies to catch ALL Bitcoin markets
+    const us=[
+      'https://gamma-api.polymarket.com/events?active=true&closed=false&tag=crypto&limit=100',
+      'https://gamma-api.polymarket.com/events?active=true&closed=false&tag=crypto&limit=100&offset=100',
+      'https://gamma-api.polymarket.com/events?active=true&closed=false&limit=100&order=volume24hr&ascending=false',
+      'https://gamma-api.polymarket.com/events?active=true&closed=false&limit=100&order=startDate&ascending=false',
+      'https://gamma-api.polymarket.com/events?active=true&closed=false&tag=bitcoin&limit=100',
+    ];
+    let ae=[];
+    for(const u of us){try{const e=await pF(u);if(Array.isArray(e))ae.push(...e);log(`Events from ${u.split('?')[1]?.substring(0,40)}: ${Array.isArray(e)?e.length:0}`)}catch(e){log(`Poly endpoint: ${e.message}`,'warn')}}
+    const sn=new Set();ae=ae.filter(e=>{if(sn.has(e.id))return false;sn.add(e.id);return true});
+    log(`${ae.length} unique events fetched`);
+
+    // Very broad keyword filter — catch everything Bitcoin-related
+    const kw=['bitcoin','btc','btc price','btc/usd','price of bitcoin','bitcoin above','bitcoin below','bitcoin reach','bitcoin hit','bitcoin dip','bitcoin drop','bitcoin price','btc above','btc below'];
+    const be=ae.filter(e=>{
+      const t=(e.title||'').toLowerCase();
+      const d=(e.description||'').toLowerCase();
+      const tags=JSON.stringify(e.tags||[]).toLowerCase();
+      // Also check sub-market questions
+      const mqs=(e.markets||[]).map(m=>(m.question||'').toLowerCase()).join(' ');
+      const all=t+' '+d+' '+tags+' '+mqs;
+      return kw.some(k=>all.includes(k));
+    });
+    log(`${be.length} BTC events after keyword filter`);
+
+    const ms=[];let noDate=0,noPrice=0,parsed=0;
+    // Diagnostic: dump first BTC event raw data
+    if(be.length>0){
+      const sampleEv=be[0];
+      log(`Sample event: title="${tr(sampleEv.title,50)}" endDate=${sampleEv.endDate} markets=${sampleEv.markets?.length||0}`);
+      if(sampleEv.markets?.length>0){
+        const sm=sampleEv.markets[0];
+        log(`Sample mkt: q="${tr(sm.question,50)}" endDate=${sm.endDate} groupTitle=${sm.groupItemTitle||'(none)'}`);
+      }
+    }
+    for(const ev of be){
+      if(!ev.markets?.length)continue;
+      for(const mk of ev.markets){
+        const p=pPoly(mk,ev);
+        if(p){ms.push(p);parsed++}
+        else{
+          const q=mk.question||mk.title||mk.groupItemTitle||'';
+          const evT=ev.title||'';
+          const hasDate=parseDateFromQ(evT)||parseDateFromQ(q);
+          if(!hasDate){noDate++;if(noDate<=2)log(`No date: q="${tr(q,40)}" ev="${tr(evT,40)}"`,'warn')}
+          else noPrice++;
+        }
+      }
+    }
+    log(`Parsed ${parsed} from events (${noDate} no-date, ${noPrice} no-price skipped)`);
+
+    // Also search direct /markets endpoint with broader criteria
+    const mUrls=[
+      'https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=100&order=volume24hr&ascending=false&tag=crypto',
+      'https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=100&order=volume24hr&ascending=false',
+      'https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=100&tag=bitcoin',
+    ];
+    let directAdded=0;
+    for(const mu of mUrls){
+      try{const dm=await pF(mu);if(Array.isArray(dm)){
+        for(const mk of dm){
+          const t=((mk.question||'')+(mk.groupItemTitle||'')).toLowerCase();
+          if(kw.some(k=>t.includes(k))){
+            const p=pPoly(mk,null);
+            if(p&&!ms.find(m=>m.id===p.id)){ms.push(p);directAdded++}
+          }
+        }
+      }}catch(e){}
+    }
+    if(directAdded)log(`${directAdded} additional from direct search`);
+    S.allPoly=ms;
+    // Date source diagnostics
+    const dateSrc={};ms.forEach(m=>{dateSrc[m.dateSource||'?']=(dateSrc[m.dateSource||'?']||0)+1});
+    log(`Date sources: ${Object.entries(dateSrc).map(([k,v])=>`${k}:${v}`).join(' ')}`);
+    // DTE distribution
+    const dteBk={};ms.forEach(m=>{const b=Math.floor(m.dte);dteBk[b]=(dteBk[b]||0)+1});
+    log(`Poly DTE dist: ${Object.entries(dteBk).sort((a,b)=>a[0]-b[0]).map(([k,v])=>`${k}d:${v}`).join(' ')}`);
+    // Show some 2-8d samples with event title
+    const smp=ms.filter(m=>m.dte>=2&&m.dte<=8).slice(0,3).map(m=>`[${m.dte}d ${m.parsedDate}] "${tr(m.question,20)}" ev="${tr(m.eventTitle,25)}"`);
+    if(smp.length)log(`DTE 2-8d: ${smp.join(' | ')}`);
+    else log('WARNING: No markets with DTE 2-8d!','warn');
+    log(`${ms.length} total BTC markets`,'success');return true;
+  }catch(e){log(`Poly err: ${e.message}`,'error');return false}
+}
+function pPoly(mk,ev){
+  try{
+  const q=mk.question||mk.title||mk.groupItemTitle||'';
+  const evTitle=ev?.title||'';
+  const evDesc=ev?.description||'';
+
+  // === DATE RESOLUTION ===
+  // PRIORITY: event title > market question > market API date > event API date
+  // Because Polymarket puts the resolution date in the EVENT title ("Bitcoin above __ on March 27?")
+  // while sub-markets just say "$70,000" or "Will Bitcoin be above $70,000?"
+  let edp = null;
+
+  // 1. ALWAYS try event title first (most reliable for BTC price events)
+  if(evTitle) edp = parseDateFromQ(evTitle);
+
+  // 2. Try event description
+  if(!edp && evDesc) edp = parseDateFromQ(evDesc);
+
+  // 3. Try market question
+  if(!edp) edp = parseDateFromQ(q);
+
+  // 4. Try market groupItemTitle
+  if(!edp && mk.groupItemTitle) edp = parseDateFromQ(mk.groupItemTitle);
+
+  // 5. Market API dates (endDate at market level)
+  if(!edp){
+    for(const field of [mk.endDate, mk.end_date_iso, mk.expirationDate]){
+      if(field){const d=new Date(field);if(!isNaN(d)&&d.getFullYear()>=2025){edp=d;break}}
+    }
+  }
+
+  // 6. Event API endDate (last resort)
+  if(!edp && ev?.endDate){const d=new Date(ev.endDate);if(!isNaN(d))edp=d}
+
+  if(!edp) return null;
+  const dte=(edp-new Date())/864e5;
+  if(dte<-0.5) return null;
+  const dteFinal = Math.max(0, Math.round(dte*10)/10);
+
+  // === PRICES ===
+  let yp=null,np=null;
+  if(mk.outcomePrices){try{const pr=typeof mk.outcomePrices==='string'?JSON.parse(mk.outcomePrices):mk.outcomePrices;yp=parseFloat(pr[0]);np=parseFloat(pr[1])}catch(e){}}
+  if(yp===null&&mk.bestAsk!==undefined)yp=parseFloat(mk.bestAsk);
+  if(yp===null&&mk.lastTradePrice)yp=parseFloat(mk.lastTradePrice);
+
+  // === THRESHOLD ===
+  // Try all text sources for price threshold
+  let th=exTh(q);
+  if(!th && mk.groupItemTitle) th=exTh(mk.groupItemTitle);
+  if(!th) th=exTh(evTitle);
+  if(!th) th=exTh(q + ' ' + evTitle);
+
+  const slug=mk.slug||ev?.slug||'';
+  const link=slug?`https://polymarket.com/event/${ev?ev.slug:slug}`:'https://polymarket.com';
+  const pd=edp.toLocaleDateString('en',{month:'short',day:'numeric'});
+
+  return{
+    id:mk.id||mk.conditionId||mk.condition_id,
+    question:q, eventTitle:evTitle,
+    endDate:edp, dte:dteFinal, parsedDate:pd,
+    dateSource: evTitle && parseDateFromQ(evTitle) ? 'event-title' : parseDateFromQ(q) ? 'question' : 'api',
+    yesPrice:yp, noPrice:np||(yp!==null?1-yp:null), impliedProb:yp,
+    threshold:th,
+    volume:parseFloat(mk.volume||mk.volume24hr||0),
+    liquidity:parseFloat(mk.liquidityNum||mk.liquidity||0),
+    slug, link
+  }}catch(e){return null}
+}
+
+// Parse resolution date from any text (question or event title)
+function parseDateFromQ(text){
+  if(!text)return null;
+  const now=new Date();const year=now.getFullYear();
+  const M={january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11,jan:0,feb:1,mar:2,apr:3,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+  // Also add "may" separately to avoid object key conflict
+  M['may']=4;
+  const s=text.toLowerCase();
+  // Pattern 1: "on March 27?" or "by March 25" or "on March 27,"
+  let m=s.match(/(?:on|by|before)\s+([a-z]+)\s+(\d{1,2})(?:\s*[\?\.,!]|\s|$)/i);
+  if(m){const mo=M[m[1]];if(mo!==undefined){const dt=new Date(year,mo,parseInt(m[2]),23,59);if(dt>new Date(year,0,1))return dt}}
+  // Pattern 2: "March 23-29" or "March 23 - 29" (range, use end date)
+  m=s.match(/([a-z]+)\s+(\d{1,2})\s*[-–]\s*(\d{1,2})/i);
+  if(m){const mo=M[m[1]];if(mo!==undefined){const dt=new Date(year,mo,parseInt(m[3]),23,59);if(dt>new Date(year,0,1))return dt}}
+  // Pattern 3: "March 27?" at end of string
+  m=s.match(/([a-z]+)\s+(\d{1,2})\s*\?/i);
+  if(m){const mo=M[m[1]];if(mo!==undefined){const dt=new Date(year,mo,parseInt(m[2]),23,59);if(dt>new Date(year,0,1))return dt}}
+  // Pattern 4: "March 27" anywhere (less specific)
+  m=s.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})\b/i);
+  if(m){const mo=M[m[1].toLowerCase()];if(mo!==undefined){const dt=new Date(year,mo,parseInt(m[2]),23,59);if(dt>new Date(year,0,1))return dt}}
+  return null;
+}
+function exTh(q){
+  const s=q.toLowerCase().replace(/,/g,'');
+  const isBl=/\b(dip|drop|fall|below|under|crash|decline|less than)\b/.test(s);
+  const isAb=/\b(above|over|exceed|reach|surpass|hit|top|more than|at least)\b/.test(s);
+  const isBt=/\b(between|range)\b/.test(s);
+  const ps=[];const pats=[/\$\s*([\d]+(?:[\d]*\d)?(?:\.\d+)?)\s*k?\b/gi,/\b([\d]{2,3})k\b/gi,/\b([\d]{5,6})\b/g];
+  for(const pt of pats){let m;while((m=pt.exec(s))!==null){let v=parseFloat(m[1]);if(v<1000&&/k/i.test(m[0]))v*=1000;if(v>=10000&&v<=500000)ps.push(v)}}
+  const u=[...new Set(ps)].sort((a,b)=>a-b);if(!u.length)return null;
+  if(isBt&&u.length>=2)return{type:'range',lower:u[0],upper:u[1],direction:'between',raw:q};
+  if(isBl&&!isAb)return{type:'below',value:u[0],direction:'below',raw:q};
+  return{type:'above',value:u[u.length-1],direction:isAb?'above':'unknown',raw:q};
+}
+
+function analyze(){
+  log('Analyzing...');const ds=[];const mE=parseFloat(document.getElementById('minD').value)/100;
+  const{mn,mx}=getDR();
+  // Filter Polymarket by DTE range
+  const fPoly=S.allPoly.filter(m=>m.dte>=(mn-1)&&m.dte<=(mx+1));
+  // For Deribit: use ALL options with greeks — we'll match by NEAREST expiry, not strict range
+  const allCalls=S.allOpts.filter(o=>o.type==='C'&&o.pItm!==null);
+  log(`Analyzing: ${allCalls.length} Deribit calls (all) × ${fPoly.length} poly markets in ${mn}-${mx}d range`);
+
+  // Show available Deribit expiries for context
+  const expiries=[...new Set(allCalls.map(o=>o.expiryStr))].slice(0,8);
+  log(`Deribit expiries available: ${expiries.join(', ')}`);
+
+  for(const mk of fPoly){
+    if(mk.yesPrice===null||mk.yesPrice<=.01||mk.yesPrice>=.99||!mk.threshold)continue;
+    const tv=mk.threshold.value||((mk.threshold.lower||0)+(mk.threshold.upper||0))/2;if(!tv)continue;
+
+    for(const op of allCalls){
+      const sp=Math.abs(op.strike-tv)/tv;
+      const dd=Math.abs(op.dte-mk.dte);
+      // Allow matching across DTE gaps: max 3d difference, but penalize in quality
+      if(dd>3||sp>.10)continue;
+      let mq;
+      if(sp<.02&&dd<1)mq='exact';
+      else if(sp<.05&&dd<1.5)mq='close';
+      else if(sp<.05&&dd<=3)mq='close'; // same strike tolerance but wider DTE for calendar gaps
+      else if(sp<.10&&dd<=3)mq='approx';
+      else continue;
+
+      const dir=mk.threshold.direction;let dp,pp;
+      if(dir==='below'){dp=1-op.pItm;pp=mk.yesPrice}
+      else if(dir==='between'&&mk.threshold.lower&&mk.threshold.upper){
+        const l=allCalls.find(o2=>Math.abs(o2.strike-mk.threshold.lower)/mk.threshold.lower<.03&&Math.abs(o2.dte-mk.dte)<3);
+        const u2=allCalls.find(o2=>Math.abs(o2.strike-mk.threshold.upper)/mk.threshold.upper<.03&&Math.abs(o2.dte-mk.dte)<3);
+        dp=(l&&u2)?Math.max(0,l.pItm-u2.pItm):null;if(dp===null)continue;pp=mk.yesPrice;
+      }else{dp=op.pItm;pp=mk.yesPrice}
+      const dv=dp-pp;if(Math.abs(dv)<mE)continue;
+      let act,ev2,ky;
+      if(dv>0){act='BUY YES';ev2=dp-pp;ky=ev2>0?(dp-pp)/(1-pp):0}
+      else{act='BUY NO';const nP=1-dp,nC=1-pp;ev2=nP-nC;ky=ev2>0?(nP-nC)/(1-nC):0}
+      const dSp=op.markPrice>0?(op.askPrice-op.bidPrice)/op.markPrice:null;
+      const pSp=(mk.yesPrice!==null&&mk.noPrice!==null)?Math.abs(mk.yesPrice+mk.noPrice-1):null;
+      ds.push({mkt:mk,opt:op,deribitProb:dp,polyProb:pp,divergence:dv,absDivergence:Math.abs(dv),matchQuality:mq,action:act,ev:ev2,kelly:Math.max(0,Math.min(ky,1)),dSp,pSp,dteDiff:dd});
+    }
+  }
+  // Dedupe: best match per market
+  const bm={};for(const d of ds){
+    const k=d.mkt.id;const qr={exact:3,close:2,approx:1};
+    const score=qr[d.matchQuality]*100-d.dteDiff*20+d.absDivergence;
+    if(!bm[k]||score>(qr[bm[k].matchQuality]*100-bm[k].dteDiff*20+bm[k].absDivergence))bm[k]=d;
+  }
+  S.divs=Object.values(bm).sort((a,b)=>b.absDivergence-a.absDivergence);
+  if(S.divs.length)log(`${S.divs.length} divergences found (best DTE diff: ${S.divs[0].dteDiff.toFixed(1)}d)`,'success');
+  else log(`0 divergences in ${mn}-${mx}d. Nearest Deribit: ${expiries[0]||'?'}`,'warn');
+}
+
+function rAll(){rSum();rDiv();rDer();rPoly();analyzeWhales();rWhales()}
+
+// ═══ WHALE DETECTION ═══
+function analyzeWhales(){
+  S.whales=[];
+  // Group poly markets by event
+  const byEvent={};
+  for(const m of S.allPoly){
+    const ek=m.eventTitle||m.link||m.id;
+    if(!byEvent[ek])byEvent[ek]=[];
+    byEvent[ek].push(m);
+  }
+
+  for(const [evKey, markets] of Object.entries(byEvent)){
+    if(markets.length<2)continue; // need at least 2 markets in event to compare
+    const vols=markets.map(m=>m.volume).filter(v=>v>0);
+    if(vols.length<2)continue;
+    const medianVol=vols.sort((a,b)=>a-b)[Math.floor(vols.length/2)]||1;
+
+    for(const m of markets){
+      if(m.yesPrice===null||m.volume<=0)continue;
+      const volRatio=m.volume/medianVol;
+      // OTM score: how far from 50% (higher = more OTM)
+      const otmScore=Math.abs(0.5-m.yesPrice)*2; // 0 = ATM, 1 = deep OTM
+      // OTM with high volume is suspicious
+      const otmVolumeAnomaly=otmScore*volRatio;
+
+      // Check if there's a divergence with Deribit for this market
+      const div=S.divs.find(d=>d.mkt.id===m.id);
+      const hasDivergence=div?Math.abs(div.divergence):0;
+      const divAligned=div?(div.divergence>0?'bullish':'bearish'):null;
+
+      // Whale score (0-100): weighted combination
+      let whaleScore=0;
+      if(volRatio>2)whaleScore+=Math.min(40, (volRatio-1)*10); // vol ratio contributes up to 40
+      if(otmScore>0.3 && volRatio>1.5)whaleScore+=Math.min(30, otmVolumeAnomaly*15); // OTM anomaly up to 30
+      if(hasDivergence>0.05)whaleScore+=Math.min(30, hasDivergence*150); // div alignment up to 30
+      whaleScore=Math.min(100, Math.round(whaleScore));
+
+      if(whaleScore>=15){ // threshold
+        S.whales.push({mkt:m,whaleScore,volRatio,otmScore,hasDivergence,divAligned,div,eventMarketCount:markets.length});
+      }
+    }
+  }
+  S.whales.sort((a,b)=>b.whaleScore-a.whaleScore);
+  if(S.whales.length)log(`🐋 ${S.whales.length} whale signals detected`,'success');
+}
+
+function rWhales(){
+  const tb=document.getElementById('wTb'),ct=document.getElementById('wCt');
+  ct.textContent=S.whales.length;
+  if(!S.whales.length){tb.innerHTML='<tr><td colspan="10" class="es"><div class="ic">🐋</div><p>No unusual activity detected. This checks volume anomalies within Polymarket events — markets with disproportionate volume for their probability level.</p></td></tr>';return}
+
+  tb.innerHTML=S.whales.map(w=>{
+    const m=w.mkt;
+    // Score color
+    const sc=w.whaleScore>=60?'gc':w.whaleScore>=35?'ac':'mc';
+    // Score bar
+    const sw=w.whaleScore;
+    // Vol ratio
+    const vrCls=w.volRatio>=5?'gc':w.volRatio>=2?'ac':'mc';
+    // OTM
+    const otmPct=(w.otmScore*100).toFixed(0);
+    const otmCls=w.otmScore>.6?'gc':w.otmScore>.3?'ac':'mc';
+    // Divergence
+    let divCell='<span class="mc">no data</span>';
+    if(w.div){
+      const dp=(w.div.divergence*100).toFixed(1);
+      divCell=`<span style="color:${w.div.divergence>0?'var(--green)':'var(--red)'};font-weight:600">${dp>0?'+':''}${dp}%</span><br><span class="mc" style="font-size:9px">${w.divAligned}</span>`;
+    }
+    // Signal tag
+    let signal;
+    if(w.whaleScore>=60&&w.hasDivergence>0.05) signal='<span class="tag tag-b">🔥 STRONG</span>';
+    else if(w.whaleScore>=35) signal='<span class="tag tag-w">⚡ WATCH</span>';
+    else signal='<span class="tag" style="background:var(--bg-hover);color:var(--text-muted);border:1px solid var(--border)">weak</span>';
+
+    return `<tr>
+      <td style="max-width:220px;white-space:normal;line-height:1.3;font-size:11px">${tr(m.question,45)}${m.eventTitle?`<br><span class="mc" style="font-size:9px">${tr(m.eventTitle,40)}</span>`:''}</td>
+      <td>${m.dte.toFixed(1)}d</td>
+      <td class="r"><div style="display:flex;align-items:center;gap:4px;justify-content:flex-end"><div style="width:40px;height:6px;background:var(--bg-primary);border-radius:3px;overflow:hidden"><div style="width:${sw}%;height:100%;border-radius:3px;background:${sw>=60?'var(--green)':sw>=35?'var(--amber)':'var(--text-muted)'}"></div></div><span class="${sc}" style="font-weight:700">${sw}</span></div></td>
+      <td class="r" style="font-weight:600">${m.yesPrice!==null?(m.yesPrice*100).toFixed(1)+'%':'—'}</td>
+      <td class="r ${vrCls}" style="font-weight:600">${w.volRatio.toFixed(1)}x</td>
+      <td class="r ${otmCls}">${otmPct}%</td>
+      <td class="r">${divCell}</td>
+      <td>${signal}</td>
+      <td class="r">${m.volume>0?'$'+fN(m.volume):'—'}</td>
+      <td><a class="ml" href="${m.link}" target="_blank">↗</a></td>
+    </tr>`;
+  }).join('');
+}
+function rSum(){
+  document.getElementById('xSpot').textContent=S.btcSpot?'$'+S.btcSpot.toLocaleString(undefined,{maximumFractionDigits:0}):'—';
+  document.getElementById('xSpotS').textContent=S.btcSpot?'Deribit Index':'...';
+  const fo=fDte(S.allOpts),wg=fo.filter(o=>o.delta!==null).length;
+  document.getElementById('xDer').textContent=String(wg);document.getElementById('xDerS').textContent=`${fo.length} in range / ${S.allOpts.length} total`;
+  const fp=fDte(S.allPoly);document.getElementById('xPoly').textContent=String(fp.length);document.getElementById('xPolyS').textContent=`${S.allPoly.length} total loaded`;
+  const ep=S.divs.filter(d=>d.ev>0);document.getElementById('xDiv').textContent=String(ep.length);document.getElementById('xDivS').textContent=`of ${S.divs.length} divergences`;
+  if(S.divs.length){
+    const best=S.divs[0];
+    document.getElementById('xEdge').textContent=(best.absDivergence*100).toFixed(1)+'%';
+    document.getElementById('xEdgeS').innerHTML=`<span style="cursor:pointer;text-decoration:underline;color:var(--cyan)" onclick="document.querySelector('.tab[data-tab=divergences]').click()">${tr(best.mkt.question||best.mkt.eventTitle,35)}</span>`;
+  }else{document.getElementById('xEdge').textContent='0%';document.getElementById('xEdgeS').textContent='no matches'}
+}
+function rDiv(){
+  const tb=document.getElementById('dTb'),ct=document.getElementById('dCt');ct.textContent=S.divs.length;
+  if(!S.divs.length){
+    // Build helpful empty state
+    const allC=S.allOpts.filter(o=>o.type==='C'&&o.pItm!==null);
+    const derExp=[...new Set(allC.map(o=>o.expiryStr))];
+    const derDtes=[...new Set(allC.map(o=>Math.round(o.dte)))].sort((a,b)=>a-b);
+    const fp=fDte(S.allPoly);
+    tb.innerHTML=`<tr><td colspan="13" class="es"><div class="ic">◇</div><p>No divergences encontradas para ${mn}-${mx}d.<br><br>
+    <strong>Deribit</strong> tiene opciones con greeks en: ${derDtes.slice(0,10).map(d=>d+'d').join(', ')||'(ninguna)'}<br>
+    <strong>Polymarket</strong> tiene ${fp.length} mercados en ${mn}-${mx}d.<br><br>
+    ${derDtes.some(d=>d>=(mn-1)&&d<=(mx+1))?'Las opciones pueden no coincidir en strike/dirección con los mercados de Polymarket. Prueba con "All" en Min Edge.':'<strong>⚠️ Deribit no tiene opciones en este rango.</strong> Las dailies se listan solo 2-3 días adelante, luego hay hueco hasta la siguiente semanal/mensual. Prueba 0-3d o espera a que se listen nuevas expiraciones.'}
+    </p></td></tr>`;
+    return}
+
+  tb.innerHTML=S.divs.map(d=>{
+    const ps=d.ev>0,dp=(d.divergence*100).toFixed(1),bw=Math.min(50,d.absDivergence*200),bc=d.divergence>0?'pos':'neg',bs=d.divergence>0?`width:${bw}%;left:50%`:`width:${bw}%;right:50%`;
+    const mqc=d.matchQuality==='exact'?'mq-e':d.matchQuality==='close'?'mq-c':'mq-a';
+    const tg=d.action==='BUY YES'?'<span class="tag tag-b">BUY YES</span>':'<span class="tag tag-s">BUY NO</span>';
+    const dir=d.mkt.threshold?.direction||'?';
+    let cc2='<span class="mc">—</span>';
+    if(d.dSp!==null&&d.pSp!==null){
+      const dP=(d.dSp*100).toFixed(1),pP=(d.pSp*100).toFixed(1);
+      const polyCheaper=d.polyProb<d.deribitProb;
+      const platWin=polyCheaper?'🎯 Poly':'🏛️ Deribit';
+      const platCls=polyCheaper?'gc':'cc';
+      cc2=`<span class="${platCls}" style="font-size:10px;font-weight:600">${platWin}</span><br><span class="mc" style="font-size:8px">spread D:${dP}% P:${pP}%</span>`;
+    }
+    const lnk=d.mkt.link?`<a class="ml" href="${d.mkt.link}" target="_blank" title="${tr(d.mkt.question,60)}">↗ Poly</a>`:'';
+    const ddWarn=d.dteDiff>1.5?`<br><span class="ac" style="font-size:8px">⚠ ${d.dteDiff.toFixed(1)}d gap</span>`:'';
+    return `<tr class="${ps?'evp':''}"><td>${d.opt.expiryStr}<br><span class="mc" style="font-size:9px">D:${d.opt.dte.toFixed(1)}d P:${d.mkt.dte.toFixed(1)}d</span></td><td>${d.mkt.dte.toFixed(1)}d${ddWarn}</td><td>$${d.opt.strike.toLocaleString()}<br><span class="mc" style="font-size:9px">${tr(d.mkt.question,32)}</span></td><td><span class="mq ${mqc}">${d.matchQuality}</span><br><span class="mc" style="font-size:9px">${dir}</span></td><td class="r cc">${(d.deribitProb*100).toFixed(1)}%</td><td class="r ac">${(d.polyProb*100).toFixed(1)}%</td><td class="r" style="color:${d.divergence>0?'var(--green)':'var(--red)'};font-weight:600">${dp>0?'+':''}${dp}%</td><td><div class="db"><div class="dbt"><div class="dbf ${bc}" style="${bs}"></div></div></div></td><td>${tg}</td><td class="r"><span class="evh ${ps?'pos':'neg'}">${(d.ev*100).toFixed(1)}¢</span></td><td class="r">${(d.kelly*100).toFixed(1)}%</td><td class="r" style="font-size:10px">${cc2}</td><td>${lnk}</td></tr>`
+  }).join('');
+}
+function rDer(){
+  const tb=document.getElementById('derTb'),ct=document.getElementById('derCt');const os=fDte(S.allOpts);ct.textContent=os.length;
+  if(!os.length){tb.innerHTML='<tr><td colspan="14" class="es"><div class="ic">◇</div><p>No options in range.</p></td></tr>';return}
+  tb.innerHTML=os.slice(0,250).map(o=>{
+    const pc=o.pItm!==null?(o.pItm>.5?'gc':'rc'):'mc';
+    const sp=(o.markPrice>0&&o.askPrice>0)?((o.askPrice-o.bidPrice)/o.markPrice*100).toFixed(1):null;
+    const sc=sp!==null?(sp<5?'sl':sp<15?'sm':'sh'):'';const sw=sp!==null?Math.min(100,sp*3):0;
+    return `<tr><td style="font-size:10px">${o.instrument}</td><td>${o.expiryStr}</td><td>${o.dte.toFixed(1)}d</td><td class="r">$${o.strike.toLocaleString()}</td><td class="${o.type==='C'?'gc':'rc'}">${o.type==='C'?'CALL':'PUT'}</td><td class="r">$${o.markPrice.toFixed(0)}</td><td class="r">${o.iv?o.iv.toFixed(1)+'%':'—'}</td><td class="r">${o.delta!==null?o.delta.toFixed(4):'—'}</td><td class="r ${pc}" style="font-weight:600">${o.pItm!==null?(o.pItm*100).toFixed(1)+'%':'—'}</td><td class="r gc">$${o.bidPrice.toFixed(0)}</td><td class="r rc">$${o.askPrice.toFixed(0)}</td><td class="r"><div class="sb2 ${sc}"><div class="sbt"><div class="sbf" style="width:${sw}%"></div></div><span>${sp!==null?sp+'%':'—'}</span></div></td><td class="r">${o.volume.toFixed(1)}</td><td class="r">${o.openInterest.toFixed(0)}</td></tr>`
+  }).join('');
+}
+function rPoly(){
+  const tb=document.getElementById('pTb'),ct=document.getElementById('pCt');const ms=fDte(S.allPoly);ct.textContent=ms.length;
+  if(!ms.length){tb.innerHTML='<tr><td colspan="9" class="es"><div class="ic">◇</div><p>No markets in range.</p></td></tr>';return}
+  tb.innerHTML=ms.map(m=>{
+    const sp=(m.yesPrice!==null&&m.noPrice!==null)?(Math.abs(m.yesPrice+m.noPrice-1)*100).toFixed(1):null;const sc=sp!==null?(parseFloat(sp)<2?'sl':parseFloat(sp)<5?'sm':'sh'):'';const sw=sp!==null?Math.min(100,parseFloat(sp)*10):0;
+    const th=m.threshold;let pl='<span class="mc">—</span>';if(th){const di=th.direction==='above'?'↑':th.direction==='below'?'↓':th.direction==='between'?'↔':'?';const vl=th.type==='range'?`$${fN(th.lower)}–$${fN(th.upper)}`:`$${fN(th.value)}`;pl=`<span style="font-size:10px">${di} ${th.direction.toUpperCase()} ${vl}</span>`}
+    return `<tr><td style="max-width:280px;white-space:normal;line-height:1.3;font-size:11px">${tr(m.question,55)}${m.eventTitle&&m.eventTitle!==m.question?`<br><span class="mc" style="font-size:9px">📅 ${tr(m.eventTitle,50)}</span>`:''}</td><td style="font-weight:600">${m.dte.toFixed(1)}d<br><span class="mc" style="font-size:9px">${m.parsedDate||''} <span style="opacity:.5">[${m.dateSource||'?'}]</span></span></td><td>${pl}</td><td class="r gc" style="font-weight:600">${m.yesPrice!==null?(m.yesPrice*100).toFixed(1)+'%':'—'}</td><td class="r rc">${m.noPrice!==null?(m.noPrice*100).toFixed(1)+'%':'—'}</td><td class="r"><div class="sb2 ${sc}"><div class="sbt"><div class="sbf" style="width:${sw}%"></div></div><span>${sp!==null?sp+'%':'—'}</span></div></td><td class="r">${m.volume>0?'$'+fN(m.volume):'—'}</td><td class="r">${m.liquidity>0?'$'+fN(m.liquidity):'—'}</td><td><a class="ml" href="${m.link}" target="_blank">↗</a></td></tr>`
+  }).join('');
+}
+
+// ═══ PROBABILITY CALCULATOR ═══
+let btcHistory = null; // cache
+
+async function fetchBtcHistory(days) {
+  // CoinGecko free API - CORS friendly
+  const url = `https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=${days}&interval=daily`;
+  log(`Fetching ${days}d BTC history from CoinGecko...`);
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`CoinGecko ${r.status}`);
+    const d = await r.json();
+    if (!d.prices || d.prices.length < 30) throw new Error('Insufficient data');
+    // d.prices = [[timestamp, price], ...]
+    const prices = d.prices.map(p => p[1]);
+    log(`Got ${prices.length} daily prices (${days}d)`, 'success');
+    return prices;
+  } catch (e) {
+    log(`CoinGecko err: ${e.message}`, 'error');
+    // Fallback: try proxy
+    try {
+      const d = await pF(url);
+      if (d.prices) return d.prices.map(p => p[1]);
+    } catch (e2) {}
+    return null;
+  }
+}
+
+function calcHistoricalProb(prices, strike, dte, direction) {
+  const currentPrice = prices[prices.length - 1];
+  const n = prices.length;
+  let hits = 0, total = 0;
+
+  if (dte >= 1) {
+    // Standard: use rolling windows of floor(dte) days
+    const window = Math.round(dte);
+    for (let i = 0; i < n - window; i++) {
+      const ret = (prices[i + window] - prices[i]) / prices[i];
+      const projected = currentPrice * (1 + ret);
+      if (direction === 'above' ? projected > strike : projected < strike) hits++;
+      total++;
+    }
+  } else {
+    // Sub-daily: scale 1-day returns by sqrt(dte) for volatility, linear for drift
+    // This approximates intraday movement using daily data
+    for (let i = 1; i < n; i++) {
+      const dailyRet = (prices[i] - prices[i - 1]) / prices[i - 1];
+      // Scale: fractional day return ≈ dailyRet * dte (drift) with vol scaled by sqrt(dte)
+      const scaledRet = dailyRet * dte;
+      const projected = currentPrice * (1 + scaledRet);
+      if (direction === 'above' ? projected > strike : projected < strike) hits++;
+      total++;
+    }
+  }
+
+  return { prob: total > 0 ? hits / total : 0, samples: total };
+}
+
+function calcLogNormalProb(currentPrice, strike, dte, prices) {
+  // Calculate annualized volatility from daily returns
+  const returns = [];
+  for (let i = 1; i < prices.length; i++) {
+    returns.push(Math.log(prices[i] / prices[i - 1]));
+  }
+  const mean = returns.reduce((a, b) => a + b, 0) / returns.length;
+  const variance = returns.reduce((a, b) => a + (b - mean) ** 2, 0) / (returns.length - 1);
+  const dailyVol = Math.sqrt(variance);
+  const annualVol = dailyVol * Math.sqrt(365);
+
+  // d2 = (ln(S/K) + (μ - σ²/2)*T) / (σ√T)
+  const T = dte / 365;
+  const drift = mean * 365; // annualized drift
+  const d2 = (Math.log(currentPrice / strike) + (drift - annualVol ** 2 / 2) * T) / (annualVol * Math.sqrt(T));
+
+  // Normal CDF approximation (Abramowitz & Stegun)
+  function normCdf(x) {
+    const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741, a4 = -1.453152027, a5 = 1.061405429, p2 = 0.3275911;
+    const sign = x < 0 ? -1 : 1;
+    x = Math.abs(x) / Math.SQRT2;
+    const t = 1 / (1 + p2 * x);
+    const y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+    return 0.5 * (1 + sign * y);
+  }
+
+  return {
+    probAbove: normCdf(d2),
+    probBelow: 1 - normCdf(d2),
+    annualVol: annualVol,
+    dailyVol: dailyVol,
+    drift: drift,
+  };
+}
+
+async function runProb() {
+  const strike = parseFloat(document.getElementById('pStk').value);
+  const dir = document.getElementById('pDir').value;
+  const dte = parseFloat(document.getElementById('pDte').value);
+  const histDays = parseInt(document.getElementById('pHist').value);
+  const out = document.getElementById('pOut');
+
+  if (!strike || strike < 1000) { out.innerHTML = '<div class="ce">Strike inválido (ej: 75000).</div>'; return; }
+  if (!dte || dte < 0.05 || dte > 60) { out.innerHTML = '<div class="ce">DTE debe ser entre 0.1 y 60 (0.3 = ~7h, 0.5 = 12h).</div>'; return; }
+
+  out.innerHTML = '<div class="ce" style="padding:30px">⏳ Cargando datos históricos de BTC...</div>';
+
+  // Fetch history (cache if same period)
+  if (!btcHistory || btcHistory.days !== histDays) {
+    const prices = await fetchBtcHistory(histDays);
+    if (!prices) { out.innerHTML = '<div class="ce">Error cargando datos históricos. Reintenta.</div>'; return; }
+    btcHistory = { days: histDays, prices };
+  }
+
+  const prices = btcHistory.prices;
+  const currentPrice = S.btcSpot || prices[prices.length - 1];
+  const pctFromSpot = ((strike - currentPrice) / currentPrice * 100);
+
+  // 1. Historical simulation
+  const hist = calcHistoricalProb(prices, strike, dte, dir);
+
+  // 2. Log-normal model
+  const ln = calcLogNormalProb(currentPrice, strike, dte, prices);
+  const lnProb = dir === 'above' ? ln.probAbove : ln.probBelow;
+
+  // 3. Deribit delta (find nearest match)
+  const allC = S.allOpts.filter(o => o.type === 'C' && o.pItm !== null);
+  const dMatch = allC.filter(o => Math.abs(o.strike - strike) / strike < 0.03)
+    .sort((a, b) => Math.abs(a.dte - dte) - Math.abs(b.dte - dte))[0];
+  let deribitProb = null, deribitInfo = null;
+  if (dMatch) {
+    deribitProb = dir === 'below' ? (1 - dMatch.pItm) : dMatch.pItm;
+    deribitInfo = `${dMatch.instrument} (${dMatch.dte.toFixed(1)}d)`;
+  }
+
+  // 4. Polymarket price (find nearest match)
+  const pMatch = S.allPoly.filter(m => {
+    if (!m.threshold) return false;
+    const tv = m.threshold.value || 0;
+    return tv && Math.abs(tv - strike) / strike < 0.05 && Math.abs(m.dte - dte) < 3;
+  }).sort((a, b) => {
+    const tvA = a.threshold.value || 0, tvB = b.threshold.value || 0;
+    return (Math.abs(tvA - strike) + Math.abs(a.dte - dte)) - (Math.abs(tvB - strike) + Math.abs(b.dte - dte));
+  })[0];
+  let polyProb = null, polyInfo = null;
+  if (pMatch) {
+    polyProb = pMatch.yesPrice;
+    polyInfo = tr(pMatch.question, 40) + ` (${pMatch.dte.toFixed(1)}d)`;
+  }
+
+  // Build results
+  const estimates = [
+    { name: 'Histórico (real)', prob: hist.prob, icon: '📊', color: 'var(--green)', detail: `${hist.samples} muestras de ${histDays}d de retornos BTC reales`, reliable: hist.samples > 50 },
+    { name: 'Log-normal (teórico)', prob: lnProb, icon: '📐', color: 'var(--purple)', detail: `σ anual: ${(ln.annualVol * 100).toFixed(1)}% | drift: ${(ln.drift * 100).toFixed(1)}%/año`, reliable: true },
+    { name: 'Deribit delta', prob: deribitProb, icon: '🏛️', color: 'var(--cyan)', detail: deribitInfo || 'No hay opción cercana a este strike/DTE', reliable: deribitProb !== null },
+    { name: 'Polymarket Yes', prob: polyProb, icon: '🎯', color: 'var(--amber)', detail: polyInfo || 'No hay mercado cercano', reliable: polyProb !== null, isTarget: true },
+  ];
+
+  // EV calculation (using historical as "true" prob)
+  const trueProb = hist.prob;
+  const polyPrice = polyProb;
+
+  let h = '';
+
+  // Header
+  h += `<div class="meth" style="margin-bottom:14px;padding:14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <div>
+        <span style="font-size:16px;font-weight:700;color:var(--text-primary)">P(BTC ${dir === 'above' ? '>' : '<'} $${strike.toLocaleString()})</span>
+        <span style="margin-left:10px;font-size:13px;color:var(--text-muted)">en ${dte >= 1 ? dte + ' días' : Math.round(dte * 24) + ' horas'}</span>
+      </div>
+      <div style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary)">
+        Spot: $${currentPrice.toLocaleString(undefined,{maximumFractionDigits:0})} | Distance: ${pctFromSpot > 0 ? '+' : ''}${pctFromSpot.toFixed(1)}% | Vol: ${(ln.dailyVol * 100).toFixed(2)}%/day
+      </div>
+    </div>
+  </div>`;
+
+  // Estimates cards
+  h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px">';
+  for (const e of estimates) {
+    const probStr = e.prob !== null ? (e.prob * 100).toFixed(1) + '%' : '—';
+    const opacity = e.reliable ? '1' : '0.5';
+    const border = e.isTarget ? 'border:2px solid var(--amber)' : 'border:1px solid var(--border)';
+    h += `<div class="sc" style="${border};opacity:${opacity}">
+      <div class="lb">${e.icon} ${e.name}</div>
+      <div class="vl" style="color:${e.color}">${probStr}</div>
+      <div class="sb">${e.detail}</div>
+    </div>`;
+  }
+  h += '</div>';
+
+  // Visual comparison bar
+  h += '<div class="meth" style="padding:16px;margin-bottom:14px"><h3 style="margin-bottom:12px">Comparativa visual</h3>';
+  const visibleEst = estimates.filter(e => e.prob !== null);
+  const maxP = Math.max(...visibleEst.map(e => e.prob), 0.01);
+  h += '<div style="display:flex;justify-content:center;align-items:flex-end;gap:24px;height:180px;padding:0 20px">';
+  for (const e of visibleEst) {
+    const barH = Math.max(8, (e.prob / maxP) * 120);
+    h += `<div style="text-align:center;flex:1;max-width:160px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
+      <div style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:${e.color};margin-bottom:4px">${(e.prob * 100).toFixed(1)}%</div>
+      <div style="height:${barH}px;background:${e.color};border-radius:4px 4px 0 0;width:70%;opacity:0.8"></div>
+      <div style="font-size:9px;color:var(--text-muted);margin-top:6px;font-family:var(--font-mono)">${e.icon} ${e.name.split('(')[0].trim()}</div>
+    </div>`;
+  }
+  h += '</div></div>';
+
+  // EV Verdict
+  h += '<div class="cvd"><h4>⚡ EV Analysis</h4><div class="vt">';
+
+  if (polyProb !== null) {
+    const edge = trueProb - polyProb;
+    const ev = trueProb * 1 - polyProb; // profit per $1 if using hist prob as truth
+    const kelly = ev > 0 ? (trueProb - polyProb) / (1 - polyProb) : 0;
+
+    h += `<strong>Probabilidad histórica:</strong> ${(trueProb * 100).toFixed(1)}% vs <strong>Polymarket:</strong> ${(polyProb * 100).toFixed(1)}%<br>`;
+    h += `<strong>Edge:</strong> <span style="color:${edge > 0 ? 'var(--green)' : 'var(--red)'}; font-weight:700">${edge > 0 ? '+' : ''}${(edge * 100).toFixed(1)}%</span><br>`;
+    h += `<strong>EV por $1:</strong> <span style="color:${ev > 0 ? 'var(--green)' : 'var(--red)'}; font-weight:700">${ev > 0 ? '+' : ''}${(ev * 100).toFixed(1)}¢</span><br>`;
+
+    if (ev > 0) {
+      h += `<strong>Kelly:</strong> ${(kelly * 100).toFixed(1)}% del bankroll<br><br>`;
+      h += `<span class="tag tag-b">EV POSITIVO</span> `;
+      h += `Según el histórico de ${histDays}d, comprar Yes a ${(polyProb * 100).toFixed(0)}¢ tiene un edge de ${(edge * 100).toFixed(1)}%.`;
+    } else {
+      h += `<br><span class="tag tag-s">EV NEGATIVO</span> `;
+      h += `El precio de Polymarket (${(polyProb * 100).toFixed(0)}¢) ya refleja o supera la probabilidad histórica. No comprar.`;
+    }
+
+    // Cross-check with other estimates
+    const allAbovePoly = estimates.filter(e => e.prob !== null && !e.isTarget && e.prob > polyProb);
+    const allBelowPoly = estimates.filter(e => e.prob !== null && !e.isTarget && e.prob <= polyProb);
+    if (allAbovePoly.length === estimates.filter(e => e.prob !== null && !e.isTarget).length && allAbovePoly.length >= 2) {
+      h += `<br><br><span class="tag tag-b">🔥 CONVERGENCIA</span> Todos los modelos (${allAbovePoly.map(e => e.name.split('(')[0].trim()).join(', ')}) dan probabilidad MAYOR que Polymarket → señal fuerte.`;
+    } else if (allBelowPoly.length === estimates.filter(e => e.prob !== null && !e.isTarget).length && allBelowPoly.length >= 2) {
+      h += `<br><br><span class="tag tag-s">⚠️ CONVERGENCIA NEGATIVA</span> Todos los modelos dan probabilidad MENOR → Polymarket sobrevalora.`;
+    }
+  } else {
+    h += `No hay mercado de Polymarket cercano a este strike/DTE para comparar.<br>`;
+    h += `<strong>Probabilidad histórica:</strong> ${(trueProb * 100).toFixed(1)}%<br>`;
+    h += `Si encontraras un mercado Yes por debajo de ${(trueProb * 100).toFixed(0)}¢, tendría EV+.`;
+  }
+
+  // Caveats
+  h += `<br><br><span style="font-size:11px;color:var(--text-muted)">⚠ La prob. histórica asume que el futuro se parece al pasado. `;
+  h += `Compara con Deribit (risk-neutral) y log-normal (teórica) para triangular. `;
+  h += `Si los 3 métodos coinciden, la señal es más fiable.</span>`;
+
+  h += '</div></div>';
+
+  // ── EXECUTION: Where is it cheaper to bet? ──
+  h += '<div class="cvd" style="margin-top:14px"><h4>💰 ¿Dónde es más barato apostar?</h4><div class="vt">';
+  h += `<span style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:10px">Esto NO te dice si la apuesta es rentable (eso es el EV). Esto te dice, <strong>si decides apostar</strong>, en qué plataforma pagas menos por la misma exposición.</span>`;
+
+  if (polyProb !== null && deribitProb !== null) {
+    const polyCost = polyProb; // cost to buy Yes $1 payout
+    const deribitCost = deribitProb; // delta ≈ implied cost (risk-neutral)
+    const savings = ((deribitCost - polyCost) / deribitCost * 100);
+
+    h += `<div style="display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;margin:12px 0">`;
+    // Polymarket card
+    const polyWins = polyCost < deribitCost;
+    h += `<div style="background:${polyWins?'var(--green-bg)':'var(--bg-primary)'};border:2px solid ${polyWins?'var(--green)':'var(--border)'};border-radius:10px;padding:14px;text-align:center">
+      <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">🎯 Polymarket</div>
+      <div style="font-size:22px;font-weight:700;font-family:var(--font-mono);color:${polyWins?'var(--green)':'var(--text-primary)'}">${(polyCost * 100).toFixed(1)}¢</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px">por $1 de payout</div>
+      ${polyWins?'<div style="margin-top:6px"><span class="tag tag-b">✓ MÁS BARATO</span></div>':''}
+    </div>`;
+    // VS
+    h += `<div style="font-size:16px;font-weight:700;color:var(--text-muted)">vs</div>`;
+    // Deribit card
+    const deribitWins = !polyWins;
+    h += `<div style="background:${deribitWins?'var(--cyan-bg)':'var(--bg-primary)'};border:2px solid ${deribitWins?'var(--cyan)':'var(--border)'};border-radius:10px;padding:14px;text-align:center">
+      <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">🏛️ Deribit</div>
+      <div style="font-size:22px;font-weight:700;font-family:var(--font-mono);color:${deribitWins?'var(--cyan)':'var(--text-primary)'}">${(deribitCost * 100).toFixed(1)}¢</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px">coste equivalente (delta)</div>
+      ${deribitWins?'<div style="margin-top:6px"><span class="tag" style="background:var(--cyan-bg);color:var(--cyan);border:1px solid var(--cyan-dim)">✓ MÁS BARATO</span></div>':''}
+    </div>`;
+    h += `</div>`;
+
+    const winner = polyWins ? 'Polymarket' : 'Deribit';
+    const saving = Math.abs(savings).toFixed(0);
+    h += `<strong>${winner}</strong> es un <strong>${saving}%</strong> más barato para apostar "${dir === 'above' ? 'BTC sube' : 'BTC baja'}" hasta $${strike.toLocaleString()}.<br>`;
+    if (polyWins) {
+      h += `<span style="font-size:12px">Pagas ${(polyCost*100).toFixed(1)}¢ en Poly vs ${(deribitCost*100).toFixed(1)}¢ equivalente en Deribit → <strong>ahorras ${((deribitCost-polyCost)*100).toFixed(1)}¢ por dólar</strong> de exposición.</span>`;
+    } else {
+      h += `<span style="font-size:12px">Deribit valora esta opción a ${(deribitCost*100).toFixed(1)}¢ equivalente vs ${(polyCost*100).toFixed(1)}¢ en Polymarket. Pero recuerda que el delta de Deribit incluye volatility risk premium — el coste REAL de la opción (bid price) puede ser diferente.</span>`;
+    }
+  } else if (polyProb !== null) {
+    h += `Polymarket: <strong>${(polyProb*100).toFixed(1)}¢</strong> por $1 de payout. No hay opción Deribit cercana para comparar.`;
+  } else if (deribitProb !== null) {
+    h += `Deribit delta: <strong>${(deribitProb*100).toFixed(1)}¢</strong> equivalente. No hay mercado Polymarket para comparar.`;
+  } else {
+    h += `No hay datos de Polymarket ni Deribit para este strike/DTE.`;
+  }
+  h += '</div></div>';
+
+  out.innerHTML = h;
+}
+
+// ═══ PROBABILITY SCAN — Auto-find EV+ across all Polymarket markets for a given DTE ═══
+async function runProbScan() {
+  const dte = parseFloat(document.getElementById('pDte').value);
+  const histDays = parseInt(document.getElementById('pHist').value);
+  const out = document.getElementById('pOut');
+
+  if (!dte || dte < 0.05 || dte > 60) { out.innerHTML = '<div class="ce">Configura un DTE válido (0.1 – 60).</div>'; return; }
+  if (!S.btcSpot) { out.innerHTML = '<div class="ce">Ejecuta un Scan principal primero (botón ⟳ del header).</div>'; return; }
+
+  out.innerHTML = '<div class="ce" style="padding:30px">⏳ Cargando historial BTC y escaneando mercados...</div>';
+
+  // Fetch history
+  if (!btcHistory || btcHistory.days !== histDays) {
+    const prices = await fetchBtcHistory(histDays);
+    if (!prices) { out.innerHTML = '<div class="ce">Error cargando datos históricos.</div>'; return; }
+    btcHistory = { days: histDays, prices };
+  }
+  const prices = btcHistory.prices;
+  const currentPrice = S.btcSpot || prices[prices.length - 1];
+
+  // Find Polymarket markets near this DTE (tolerance: ±50% of DTE or ±1.5d, whichever is larger)
+  const dteTol = Math.max(dte * 0.5, 1.5);
+  const candidates = S.allPoly.filter(m =>
+    m.yesPrice !== null && m.yesPrice > 0.01 && m.yesPrice < 0.99 &&
+    m.threshold && m.threshold.value &&
+    Math.abs(m.dte - dte) <= dteTol
+  );
+
+  if (!candidates.length) {
+    out.innerHTML = `<div class="ce">No hay mercados de Polymarket BTC con threshold detectado cerca de ${dte >= 1 ? dte + 'd' : Math.round(dte * 24) + 'h'} DTE.<br><br>Prueba con otro DTE o verifica en la pestaña Polymarket que hay mercados en ese rango.</div>`;
+    return;
+  }
+
+  // For each candidate, calculate historical probability and EV
+  const results = [];
+  for (const m of candidates) {
+    const strike = m.threshold.value;
+    const dir = m.threshold.direction === 'below' ? 'below' : 'above';
+
+    // Historical prob using the market's actual DTE (not the input DTE)
+    const hist = calcHistoricalProb(prices, strike, m.dte, dir);
+
+    // Log-normal
+    const ln = calcLogNormalProb(currentPrice, strike, m.dte, prices);
+    const lnProb = dir === 'above' ? ln.probAbove : ln.probBelow;
+
+    // Deribit delta match
+    const allC = S.allOpts.filter(o => o.type === 'C' && o.pItm !== null);
+    const dMatch = allC.filter(o => Math.abs(o.strike - strike) / strike < 0.03)
+      .sort((a, b) => Math.abs(a.dte - m.dte) - Math.abs(b.dte - m.dte))[0];
+    const deribitProb = dMatch ? (dir === 'below' ? 1 - dMatch.pItm : dMatch.pItm) : null;
+
+    const polyProb = m.yesPrice;
+    const histProb = hist.prob;
+    const edge = histProb - polyProb;
+    const ev = histProb * 1 - polyProb;
+    const kelly = ev > 0 ? (histProb - polyProb) / (1 - polyProb) : 0;
+
+    // Consensus: how many models agree it's EV+
+    let modelsAbove = 0, modelsTotal = 0;
+    if (hist.samples > 10) { modelsTotal++; if (histProb > polyProb) modelsAbove++; }
+    modelsTotal++; if (lnProb > polyProb) modelsAbove++;
+    if (deribitProb !== null) { modelsTotal++; if (deribitProb > polyProb) modelsAbove++; }
+
+    const pctFromSpot = ((strike - currentPrice) / currentPrice * 100);
+
+    results.push({
+      mkt: m, strike, dir, histProb, lnProb, deribitProb, polyProb,
+      edge, ev, kelly: Math.max(0, Math.min(kelly, 1)),
+      samples: hist.samples, modelsAbove, modelsTotal, pctFromSpot,
+    });
+  }
+
+  // Sort by EV descending
+  results.sort((a, b) => b.ev - a.ev);
+
+  const evPositive = results.filter(r => r.ev > 0);
+
+  // Build output
+  let h = '';
+
+  // Header summary
+  h += `<div class="meth" style="padding:14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+    <div>
+      <span style="font-size:15px;font-weight:700">🔍 Scan Results</span>
+      <span style="margin-left:10px;font-size:13px;color:var(--text-muted)">${candidates.length} markets escaneados cerca de ${dte >= 1 ? dte + 'd' : Math.round(dte * 24) + 'h'} DTE</span>
+    </div>
+    <div style="display:flex;gap:12px;font-family:var(--font-mono);font-size:12px">
+      <span style="color:var(--green);font-weight:700">${evPositive.length} EV+</span>
+      <span style="color:var(--text-muted)">${results.length - evPositive.length} EV−</span>
+      <span style="color:var(--text-secondary)">BTC: $${currentPrice.toLocaleString(undefined,{maximumFractionDigits:0})}</span>
+    </div>
+  </div>`;
+
+  // Results table
+  h += `<div class="tw"><div class="tt-h"><span>Opportunities by Expected Value</span><span class="bdg">${evPositive.length} EV+</span></div><div class="st"><table><thead><tr>
+    <th>Market</th>
+    <th class="r">Strike</th>
+    <th>Dir</th>
+    <th class="r">DTE</th>
+    <th class="r">Dist.</th>
+    <th class="r">📊 Hist.</th>
+    <th class="r">📐 LogN</th>
+    <th class="r">🏛️ Deribit</th>
+    <th class="r" style="border-left:2px solid var(--amber)">🎯 Poly</th>
+    <th class="r">Edge</th>
+    <th class="r">EV/$1</th>
+    <th class="r">Kelly</th>
+    <th>Consensus</th>
+    <th>Best<span class="tq" data-tip="<strong>¿Dónde apostar?</strong> Compara el coste en Polymarket (Yes price) vs Deribit (delta). La más barata es mejor para ejecutar si decides apostar.">?</span></th>
+    <th>Link</th>
+  </tr></thead><tbody>`;
+
+  if (!results.length) {
+    h += '<tr><td colspan="15" class="es"><p>No markets found near this DTE.</p></td></tr>';
+  } else {
+    for (const r of results) {
+      const isPos = r.ev > 0;
+      const rowCls = isPos ? 'evp' : '';
+      const edgeCls = r.edge > 0 ? 'gc' : 'rc';
+
+      // Consensus indicator
+      let conIcon, conCls;
+      if (r.modelsAbove === r.modelsTotal && r.modelsTotal >= 2) { conIcon = '🔥'; conCls = 'tag tag-b'; }
+      else if (r.modelsAbove >= 2) { conIcon = '✓'; conCls = 'tag tag-w'; }
+      else { conIcon = '—'; conCls = 'tag'; }
+
+      // Execution: where is cheaper
+      let bestPlat = '<span class="mc">—</span>';
+      if (r.deribitProb !== null) {
+        const polyCheaper = r.polyProb < r.deribitProb;
+        bestPlat = polyCheaper
+          ? `<span class="gc" style="font-weight:600;font-size:10px">🎯 Poly<br><span style="font-size:9px;font-weight:400">${((1-r.polyProb/r.deribitProb)*100).toFixed(0)}% cheaper</span></span>`
+          : `<span class="cc" style="font-weight:600;font-size:10px">🏛️ Deribit<br><span style="font-size:9px;font-weight:400">${((1-r.deribitProb/r.polyProb)*100).toFixed(0)}% cheaper</span></span>`;
+      }
+
+      h += `<tr class="${rowCls}">
+        <td style="max-width:200px;white-space:normal;line-height:1.3;font-size:10px">${tr(r.mkt.question, 40)}${r.mkt.eventTitle ? `<br><span class="mc" style="font-size:9px">${tr(r.mkt.eventTitle, 35)}</span>` : ''}</td>
+        <td class="r" style="font-weight:600">$${r.strike.toLocaleString()}</td>
+        <td><span style="font-size:10px;color:${r.dir === 'above' ? 'var(--green)' : 'var(--red)'}">${r.dir === 'above' ? '↑' : '↓'} ${r.dir}</span></td>
+        <td class="r">${r.mkt.dte.toFixed(1)}d</td>
+        <td class="r mc">${r.pctFromSpot > 0 ? '+' : ''}${r.pctFromSpot.toFixed(1)}%</td>
+        <td class="r gc" style="font-weight:600">${(r.histProb * 100).toFixed(1)}%</td>
+        <td class="r" style="color:var(--purple)">${(r.lnProb * 100).toFixed(1)}%</td>
+        <td class="r cc">${r.deribitProb !== null ? (r.deribitProb * 100).toFixed(1) + '%' : '—'}</td>
+        <td class="r ac" style="font-weight:600;border-left:2px solid var(--amber-dim)">${(r.polyProb * 100).toFixed(1)}%</td>
+        <td class="r ${edgeCls}" style="font-weight:700">${r.edge > 0 ? '+' : ''}${(r.edge * 100).toFixed(1)}%</td>
+        <td class="r"><span class="evh ${isPos ? 'pos' : 'neg'}">${(r.ev * 100).toFixed(1)}¢</span></td>
+        <td class="r">${(r.kelly * 100).toFixed(1)}%</td>
+        <td><span class="${conCls}">${conIcon} ${r.modelsAbove}/${r.modelsTotal}</span></td>
+        <td>${bestPlat}</td>
+        <td><a class="ml" href="${r.mkt.link}" target="_blank">↗</a></td>
+      </tr>`;
+    }
+  }
+
+  h += '</tbody></table></div></div>';
+
+  // Best opportunity highlight
+  if (evPositive.length > 0) {
+    const best = evPositive[0];
+    h += `<div class="cvd" style="margin-top:14px"><h4>⚡ Mejor oportunidad</h4><div class="vt">`;
+    h += `<strong>${best.dir === 'above' ? 'BTC > ' : 'BTC < '}$${best.strike.toLocaleString()}</strong> en ${best.mkt.dte.toFixed(1)}d — "${tr(best.mkt.question, 50)}"<br><br>`;
+    h += `Probabilidad histórica: <strong class="gc">${(best.histProb * 100).toFixed(1)}%</strong> vs Polymarket: <strong class="ac">${(best.polyProb * 100).toFixed(1)}%</strong><br>`;
+    h += `Edge: <strong class="gc">+${(best.edge * 100).toFixed(1)}%</strong> | EV: <strong class="gc">+${(best.ev * 100).toFixed(1)}¢/$1</strong> | Kelly: ${(best.kelly * 100).toFixed(1)}%<br>`;
+    if (best.modelsAbove === best.modelsTotal && best.modelsTotal >= 2) {
+      h += `<br><span class="tag tag-b">🔥 CONVERGENCIA ${best.modelsAbove}/${best.modelsTotal}</span> Todos los modelos confirman que Polymarket infravalora este mercado.`;
+    }
+    h += `<br><br><a class="ml" href="${best.mkt.link}" target="_blank" style="font-size:13px">↗ Ver en Polymarket</a>`;
+    h += `<br><br><span style="font-size:11px;color:var(--text-muted)">💡 Tip: Haz click en Calculate con este strike ($${best.strike.toLocaleString()}) para ver el análisis detallado con barras comparativas.</span>`;
+    h += '</div></div>';
+  } else {
+    h += `<div class="cvd" style="margin-top:14px"><h4>Resultado</h4><div class="vt">`;
+    h += `Ningún mercado tiene EV+ según la simulación histórica de ${histDays} días.<br>`;
+    h += `Esto puede significar que Polymarket está correctamente priced, o que el período histórico elegido no refleja el entorno actual.<br>`;
+    h += `Prueba cambiar el período histórico (3 meses captura la volatilidad reciente mejor que 1 año).`;
+    h += '</div></div>';
+  }
+
+  out.innerHTML = h;
+}
+
+// ═══ MANUAL PRE-EXECUTION CHECK ═══
+function runManual() {
+  const dStrike = parseFloat(document.getElementById('mDStrike').value);
+  const dType = document.getElementById('mDType').value;
+  const dPremium = parseFloat(document.getElementById('mDPremium').value);
+  const dDte = parseFloat(document.getElementById('mDDte').value);
+  const dIV = parseFloat(document.getElementById('mDIV').value) || null;
+
+  const pYes = parseFloat(document.getElementById('mPYes').value);
+  const pNo = parseFloat(document.getElementById('mPNo').value);
+  const pDte = parseFloat(document.getElementById('mPDte').value);
+  const pDir = document.getElementById('mPDir').value;
+  const pQ = document.getElementById('mPQuestion').value || 'Polymarket market';
+
+  const spot = parseFloat(document.getElementById('mSpot').value) || S.btcSpot || 0;
+  const bankroll = parseFloat(document.getElementById('mBankroll').value) || 0;
+  const out = document.getElementById('mOut');
+
+  // Validate minimum
+  const hasDeribit = dStrike && dPremium > 0 && dDte > 0;
+  const hasPoly = pYes > 0 && pDte > 0;
+
+  if (!hasDeribit && !hasPoly) {
+    out.innerHTML = '<div class="ce">Introduce datos de al menos una plataforma.</div>';
+    return;
+  }
+  if (!spot) {
+    out.innerHTML = '<div class="ce">Necesito el precio spot de BTC. Ejecuta un Scan o introdúcelo manualmente.</div>';
+    return;
+  }
+
+  let h = '';
+
+  // ── DERIBIT ANALYSIS ──
+  let dPayout = 0, dCost = 0, dMaxLoss = 0, dBreakeven = 0, dRoiMax = 0, dProbImpl = 0;
+  if (hasDeribit) {
+    dCost = dPremium;
+    dMaxLoss = dPremium;
+    if (dType === 'call') {
+      dBreakeven = dStrike + dPremium;
+      dProbImpl = dIV ? null : null; // would need BS model, skip
+    } else {
+      dBreakeven = dStrike - dPremium;
+    }
+    // Max ROI: theoretically unlimited for calls. For comparison, calculate at +10% move
+    const moveTarget = dType === 'call' ? spot * 1.10 : spot * 0.90;
+    const intrinsicAtTarget = dType === 'call'
+      ? Math.max(0, moveTarget - dStrike)
+      : Math.max(0, dStrike - moveTarget);
+    dPayout = intrinsicAtTarget;
+    dRoiMax = dPayout > 0 ? ((dPayout - dPremium) / dPremium * 100) : -100;
+  }
+
+  // ── POLYMARKET ANALYSIS ──
+  let polyCost = 0, polyPayout = 0, polyRoi = 0, polyImpliedProb = 0;
+  if (hasPoly) {
+    polyCost = pYes / 100; // convert cents to dollars
+    polyPayout = 1; // $1 if Yes wins
+    polyRoi = ((polyPayout - polyCost) / polyCost * 100);
+    polyImpliedProb = pYes / 100; // yes price = implied probability
+  }
+
+  // ── HISTORICAL PROBABILITY (if we have data) ──
+  let histProb = null, histSamples = 0;
+  if (btcHistory && btcHistory.prices) {
+    // Use the DTE from the platform we're analyzing (prefer Poly DTE, fallback Deribit)
+    const targetDte = hasPoly ? pDte : (hasDeribit ? dDte : 1);
+    const dir = hasPoly ? pDir : (dType === 'call' ? 'above' : 'below');
+    // Strike: use Deribit strike if available, it's the reference price level
+    const targetStrike = dStrike || null;
+    if (targetStrike && targetDte > 0) {
+      const histResult = calcHistoricalProb(btcHistory.prices, targetStrike, targetDte, dir);
+      histProb = histResult.prob;
+      histSamples = histResult.samples;
+    }
+  }
+
+  // ── HEADER ──
+  const distPct = dStrike ? ((dStrike - spot) / spot * 100) : 0;
+  const usedDte = hasPoly ? pDte : (hasDeribit ? dDte : 0);
+  h += `<div class="meth" style="padding:14px;margin-bottom:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <span style="font-size:16px;font-weight:700">✋ Análisis pre-ejecución</span>
+      <span style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary)">
+        BTC Spot: $${spot.toLocaleString(undefined,{maximumFractionDigits:0})}
+        ${dStrike ? ` | Strike: $${dStrike.toLocaleString()} (${distPct > 0 ? '+' : ''}${distPct.toFixed(1)}%)` : ''}
+        ${usedDte ? ` | DTE: ${usedDte >= 1 ? usedDte + 'd' : Math.round(usedDte * 24) + 'h'}` : ''}
+      </span>
+    </div>
+  </div>`;
+
+  // ── SIDE BY SIDE CARDS ──
+  h += '<div style="display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:stretch;margin-bottom:16px">';
+
+  // Deribit card
+  if (hasDeribit) {
+    h += `<div class="cc2" style="border:2px solid var(--cyan)">
+      <h4 style="margin-bottom:12px"><span class="cc" style="font-weight:700">🏛️ Deribit — ${dType.toUpperCase()}</span></h4>
+      <div class="crw"><span class="cl2">Strike</span><span class="cv2">$${dStrike.toLocaleString()}</span></div>
+      <div class="crw"><span class="cl2">Prima (coste)</span><span class="cv2 rc" style="font-size:16px">$${dPremium.toFixed(2)}</span></div>
+      <div class="crw"><span class="cl2">DTE</span><span class="cv2">${dDte}d</span></div>
+      ${dIV ? `<div class="crw"><span class="cl2">IV</span><span class="cv2">${dIV}%</span></div>` : ''}
+      <div class="crw"><span class="cl2">Breakeven</span><span class="cv2" style="font-weight:700">$${dBreakeven.toLocaleString()}</span></div>
+      <div class="crw"><span class="cl2">Pérdida máxima</span><span class="cv2 rc">$${dMaxLoss.toFixed(2)} (100%)</span></div>
+      <div class="crw"><span class="cl2">ROI si BTC ${dType==='call'?'+':'-'}10%</span><span class="cv2 ${dRoiMax>0?'gc':'rc'}">${dRoiMax>0?'+':''}${dRoiMax.toFixed(0)}%</span></div>
+      <div class="crw"><span class="cl2">Payout si BTC ${dType==='call'?'+':'-'}10%</span><span class="cv2 gc">$${dPayout.toFixed(2)}</span></div>
+    </div>`;
+  } else {
+    h += '<div class="cc2" style="opacity:0.4;border:1px dashed var(--border);display:flex;align-items:center;justify-content:center"><span class="mc">Sin datos Deribit</span></div>';
+  }
+
+  // VS divider
+  h += '<div style="display:flex;align-items:center;justify-content:center"><span style="font-size:20px;font-weight:700;color:var(--text-muted)">vs</span></div>';
+
+  // Polymarket card
+  if (hasPoly) {
+    h += `<div class="cc2" style="border:2px solid var(--amber)">
+      <h4 style="margin-bottom:12px"><span class="ac" style="font-weight:700">🎯 Polymarket — YES</span></h4>
+      <div class="crw"><span class="cl2">Mercado</span><span class="cv2" style="white-space:normal;font-size:11px;max-width:200px">${tr(pQ, 50)}</span></div>
+      <div class="crw"><span class="cl2">Coste (Yes)</span><span class="cv2 rc" style="font-size:16px">${pYes.toFixed(1)}¢</span></div>
+      <div class="crw"><span class="cl2">Coste (No)</span><span class="cv2">${pNo ? pNo.toFixed(1) + '¢' : '—'}</span></div>
+      <div class="crw"><span class="cl2">DTE</span><span class="cv2">${pDte}d</span></div>
+      <div class="crw"><span class="cl2">Prob. implícita</span><span class="cv2" style="font-weight:700">${pYes.toFixed(1)}%</span></div>
+      <div class="crw"><span class="cl2">Payout si ganas</span><span class="cv2 gc">$1.00</span></div>
+      <div class="crw"><span class="cl2">ROI si ganas</span><span class="cv2 gc">+${polyRoi.toFixed(0)}%</span></div>
+      <div class="crw"><span class="cl2">Pérdida máxima</span><span class="cv2 rc">${pYes.toFixed(1)}¢ (100%)</span></div>
+    </div>`;
+  } else {
+    h += '<div class="cc2" style="opacity:0.4;border:1px dashed var(--border);display:flex;align-items:center;justify-content:center"><span class="mc">Sin datos Polymarket</span></div>';
+  }
+
+  h += '</div>';
+
+  // ── SCENARIO-BASED COMPARISON ──
+  if (hasDeribit && hasPoly) {
+    const notional = 100;
+    const polyContracts = notional / polyCost;
+    const deribitContracts = notional / dPremium;
+
+    // Define price scenarios
+    const scenarios = [];
+    // Scenario 1: barely crosses strike ($1 above/below)
+    const barelyPrice = dType === 'call' ? dStrike + 1 : dStrike - 1;
+    scenarios.push({ label: `BTC juuusto cruza $${dStrike.toLocaleString()}`, price: barelyPrice, emoji: '🎯' });
+    // Scenario 2: +2% above strike
+    const mod2 = dType === 'call' ? dStrike * 1.02 : dStrike * 0.98;
+    scenarios.push({ label: `BTC ${dType==='call'?'+':'-'}2% del strike`, price: mod2, emoji: '📈' });
+    // Scenario 3: +5% from spot
+    const mod5 = dType === 'call' ? spot * 1.05 : spot * 0.95;
+    scenarios.push({ label: `BTC ${dType==='call'?'+':'-'}5% del spot`, price: mod5, emoji: '🚀' });
+    // Scenario 4: +10% from spot
+    const mod10 = dType === 'call' ? spot * 1.10 : spot * 0.90;
+    scenarios.push({ label: `BTC ${dType==='call'?'+':'-'}10% del spot`, price: mod10, emoji: '🔥' });
+    // Scenario 5: pierde (doesn't cross)
+    scenarios.push({ label: 'BTC NO cruza el strike', price: dType === 'call' ? dStrike - 1 : dStrike + 1, emoji: '❌', lose: true });
+
+    h += `<div class="tw" style="margin-bottom:16px"><div class="tt-h"><span>📐 Escenarios con $${notional} invertidos</span><span class="bdg">${dType.toUpperCase()} $${dStrike.toLocaleString()} vs YES ${pYes.toFixed(1)}¢</span></div>
+      <div class="st"><table><thead><tr>
+        <th>Escenario</th>
+        <th class="r">BTC Price</th>
+        <th class="r" style="color:var(--cyan)">🏛️ Deribit P&L</th>
+        <th class="r" style="color:var(--amber)">🎯 Polymarket P&L</th>
+        <th class="r">Mejor</th>
+      </tr></thead><tbody>`;
+
+    for (const sc of scenarios) {
+      const dIntrinsic = dType === 'call'
+        ? Math.max(0, sc.price - dStrike)
+        : Math.max(0, dStrike - sc.price);
+      const dTotalPayout = deribitContracts * dIntrinsic;
+      const dPnl = dTotalPayout - notional;
+
+      const polyWins = !sc.lose; // binary: crosses = win all
+      const pTotalPayout = polyWins ? polyContracts * 1 : 0;
+      const pPnl = pTotalPayout - notional;
+
+      const dBetter = dPnl > pPnl;
+      const winner = dPnl === pPnl ? '<span class="mc">Igual</span>' : dBetter ? '<span class="cc" style="font-weight:600">🏛️ Deribit</span>' : '<span class="ac" style="font-weight:600">🎯 Poly</span>';
+
+      h += `<tr${sc.lose?' style="background:var(--red-bg)"':''}>
+        <td>${sc.emoji} ${sc.label}</td>
+        <td class="r">$${sc.price.toLocaleString(undefined,{maximumFractionDigits:0})}</td>
+        <td class="r ${dPnl>=0?'gc':'rc'}" style="font-weight:600">${dPnl>=0?'+':''}$${dPnl.toFixed(0)}</td>
+        <td class="r ${pPnl>=0?'gc':'rc'}" style="font-weight:600">${pPnl>=0?'+':''}$${pPnl.toFixed(0)}</td>
+        <td class="r">${winner}</td>
+      </tr>`;
+    }
+
+    h += `</tbody></table></div></div>`;
+
+    // ── CLEAR EXECUTION RECOMMENDATION ──
+    h += `<div class="meth" style="padding:16px;margin-bottom:16px">
+      <h3 style="margin-bottom:12px">💰 ¿Cuándo usar cada plataforma?</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div style="background:var(--amber-bg);border:1px solid var(--amber-dim);border-radius:10px;padding:14px">
+          <div style="font-weight:700;color:var(--amber);margin-bottom:8px">🎯 Polymarket gana si...</div>
+          <div style="font-size:12px;line-height:1.6;color:var(--text-secondary)">
+            • BTC <strong>apenas cruza</strong> $${dStrike.toLocaleString()} (incluso por $1)<br>
+            • No te importa <strong>cuánto sube</strong> más allá, solo que cruce<br>
+            • Quieres <strong>payout fijo</strong>: inviertes ${pYes.toFixed(1)}¢ → cobras $1<br>
+            • Apuesta binaria tipo <strong>todo o nada</strong>
+          </div>
+        </div>
+        <div style="background:var(--cyan-bg);border:1px solid var(--cyan-dim);border-radius:10px;padding:14px">
+          <div style="font-weight:700;color:var(--cyan);margin-bottom:8px">🏛️ Deribit gana si...</div>
+          <div style="font-size:12px;line-height:1.6;color:var(--text-secondary)">
+            • Esperas que BTC se <strong>mueva mucho</strong> más allá de $${dStrike.toLocaleString()}<br>
+            • Quieres que tu payout <strong>escale</strong> con el tamaño del movimiento<br>
+            • BTC a $${(dStrike*1.05).toLocaleString()} te da más que en Poly<br>
+            • Payout <strong>sin techo</strong>: cuanto más sube, más ganas
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:12px;font-size:11px;color:var(--text-muted);line-height:1.5">
+        <strong>Regla simple:</strong> Si crees que BTC cruza el strike pero no va mucho más allá → 🎯 Polymarket. Si crees que va a explotar al alza → 🏛️ Deribit.
+        En este caso, el breakeven de Deribit es $${dBreakeven.toLocaleString()} — BTC necesita subir un ${((dBreakeven-spot)/spot*100).toFixed(1)}% solo para no perder dinero en Deribit,
+        mientras que en Polymarket basta con que cruce $${dStrike.toLocaleString()} (+${((dStrike-spot)/spot*100).toFixed(1)}%).
+      </div>
+    </div>`;
+  }
+
+  // ── EV CHECK WITH HISTORICAL ──
+  h += '<div class="cvd"><h4>⚡ Veredicto final</h4><div class="vt">';
+
+  if (histProb !== null && hasPoly) {
+    const edge = histProb - polyImpliedProb;
+    const ev = histProb * 1 - polyCost;
+    const kelly = ev > 0 ? (histProb - polyCost) / (1 - polyCost) : 0;
+    const kellyBet = bankroll > 0 ? (kelly * bankroll) : 0;
+
+    h += `<strong>📊 Probabilidad histórica (${histSamples} muestras, ${usedDte >= 1 ? usedDte + 'd' : Math.round(usedDte * 24) + 'h'} DTE):</strong> ${(histProb * 100).toFixed(1)}%<br>`;
+    h += `<strong>🎯 Polymarket pide:</strong> ${pYes.toFixed(1)}¢ (= ${pYes.toFixed(1)}% prob. implícita)<br><br>`;
+
+    if (ev > 0) {
+      h += `<div style="background:var(--green-bg);border:1px solid var(--green-dim);border-radius:10px;padding:14px;margin:8px 0">`;
+      h += `<span style="font-size:16px;font-weight:700;color:var(--green)">✅ EV POSITIVO</span><br><br>`;
+      h += `Edge: <strong>+${(edge * 100).toFixed(1)}%</strong> | EV: <strong>+${(ev * 100).toFixed(1)}¢/$1</strong> | Kelly: <strong>${(kelly * 100).toFixed(1)}%</strong>`;
+      if (kellyBet > 0) h += `<br><br>💰 Kelly recomienda apostar: <strong>$${kellyBet.toFixed(0)}</strong> de tu bankroll de $${bankroll.toLocaleString()}<br><span style="font-size:11px;color:var(--text-muted)">Consejo: usa medio Kelly ($${(kellyBet/2).toFixed(0)}) para ser más conservador.</span>`;
+      h += `</div>`;
+    } else {
+      h += `<div style="background:var(--red-bg);border:1px solid var(--red-dim);border-radius:10px;padding:14px;margin:8px 0">`;
+      h += `<span style="font-size:16px;font-weight:700;color:var(--red)">❌ EV NEGATIVO</span><br><br>`;
+      h += `Edge: <strong>${(edge * 100).toFixed(1)}%</strong> | Polymarket pide más de lo que vale históricamente.`;
+      h += `<br><span style="font-size:12px">Para tener EV+, necesitarías que Yes bajara a <strong>${(histProb * 100).toFixed(1)}¢</strong> o menos.</span>`;
+      h += `</div>`;
+    }
+  } else if (hasPoly) {
+    h += `<span class="mc">Sin datos históricos. Ejecuta un Scan o usa Calculate en la pestaña Probability para cargar historial BTC.</span><br>`;
+  }
+
+  h += '</div></div>';
+
+  out.innerHTML = h;
+}
+
+// Auto-fill spot when scan runs
+function updateManualSpot() {
+  const el = document.getElementById('mSpot');
+  if (el && S.btcSpot && !el.value) el.value = Math.round(S.btcSpot);
+}
+
+function runComp(){
+  const stk=parseFloat(document.getElementById('cStk').value),dir=document.getElementById('cDir').value,tDte=parseFloat(document.getElementById('cDte').value),out=document.getElementById('cOut');
+  if(!stk||stk<1000){out.innerHTML='<div class="ce">Strike inválido (ej: 85000).</div>';return}
+  if(!S.btcSpot){out.innerHTML='<div class="ce">Primero ejecuta un Scan.</div>';return}
+
+  // Find Deribit matches: similar strike, sorted by closest DTE to target
+  const cs=S.allOpts.filter(o=>o.type==='C'&&o.pItm!==null);
+  const dm=cs.filter(o=>Math.abs(o.strike-stk)/stk<.05)
+    .sort((a,b)=>Math.abs(a.dte-tDte)-Math.abs(b.dte-tDte)).slice(0,5);
+
+  // Find Polymarket matches: similar threshold, sorted by closest DTE to target
+  const pm=S.allPoly.filter(m=>{
+    if(!m.threshold)return false;
+    const tv=m.threshold.value||((m.threshold.lower||0)+(m.threshold.upper||0))/2;
+    return tv&&Math.abs(tv-stk)/stk<.10; // wider tolerance
+  }).sort((a,b)=>Math.abs(a.dte-tDte)-Math.abs(b.dte-tDte)).slice(0,8);
+
+  let h=`<div class="cr2"><div class="cc2"><h4><span class="gc" style="font-weight:700">DERIBIT</span> — ${dm.length} matches</h4>`;
+  if(dm.length){for(const o of dm){const prob=dir==='below'?(1-o.pItm):o.pItm;const sp=o.markPrice>0?((o.askPrice-o.bidPrice)/o.markPrice*100).toFixed(1):'?';const dteDiff=Math.abs(o.dte-tDte);const dteLabel=dteDiff<0.5?'<span class="gc">≈ target</span>':`<span class="ac">${dteDiff.toFixed(1)}d off</span>`;
+  h+=`<div class="crw"><span class="cl2">${o.instrument}</span><span class="cv2">${o.dte.toFixed(1)}d ${dteLabel}</span></div><div class="crw"><span class="cl2">P(${dir} $${o.strike.toLocaleString()})</span><span class="cv2 cc">${(prob*100).toFixed(1)}%</span></div><div class="crw"><span class="cl2">IV / Spread</span><span class="cv2">${o.iv?o.iv.toFixed(1)+'%':'—'} / ${sp}%</span></div><div class="crw"><span class="cl2">Bid / Ask</span><span class="cv2">$${o.bidPrice.toFixed(0)} / $${o.askPrice.toFixed(0)}</span></div><div style="border-bottom:2px solid var(--border);margin:6px 0"></div>`}}else h+='<span class="mc">No matches para strike $'+stk.toLocaleString()+'</span>';
+  h+=`</div><div class="cc2"><h4><span class="cc" style="font-weight:700">POLYMARKET</span> — ${pm.length} matches</h4>`;
+  if(pm.length){for(const m of pm){const sp=(m.yesPrice!==null&&m.noPrice!==null)?(Math.abs(m.yesPrice+m.noPrice-1)*100).toFixed(1):'?';const dteDiff=Math.abs(m.dte-tDte);const dteLabel=dteDiff<0.5?'<span class="gc">≈ target</span>':`<span class="ac">${dteDiff.toFixed(1)}d off</span>`;
+  h+=`<div class="crw"><span class="cl2" style="white-space:normal;max-width:180px">${tr(m.question,45)}</span><span class="cv2">${m.dte.toFixed(1)}d ${dteLabel}</span></div><div class="crw"><span class="cl2">Yes / No</span><span class="cv2">${m.yesPrice!==null?(m.yesPrice*100).toFixed(1):'—'}% / ${m.noPrice!==null?(m.noPrice*100).toFixed(1):'—'}%</span></div><div class="crw"><span class="cl2">Spread / Vol</span><span class="cv2">${sp}% / $${fN(m.volume)}</span></div><div class="crw"><span class="cl2">Link</span><span class="cv2"><a class="ml" href="${m.link}" target="_blank">↗ Ver en Polymarket</a></span></div><div style="border-bottom:2px solid var(--border);margin:6px 0"></div>`}}else h+='<span class="mc">No hay mercados BTC cerca de $'+stk.toLocaleString()+'</span>';
+  h+='</div></div>';
+
+  // Verdict: pick best DTE-matched pair
+  if(dm.length&&pm.length){
+    // Find the pair with smallest combined DTE difference
+    let bestPair=null,bestScore=Infinity;
+    for(const d of dm.slice(0,3)){for(const p of pm.slice(0,3)){const score=Math.abs(d.dte-p.dte)+Math.abs(d.dte-tDte)*0.5;if(score<bestScore){bestScore=score;bestPair={d,p}}}}
+    if(bestPair){const{d:bD,p:bP}=bestPair;const dPr=dir==='below'?(1-bD.pItm):bD.pItm;const pPr=bP.yesPrice;const edge=dPr-pPr;const dSp=bD.markPrice>0?(bD.askPrice-bD.bidPrice)/bD.markPrice:0;const pSp=Math.abs(bP.yesPrice+(bP.noPrice||0)-1);const dteDiff=Math.abs(bD.dte-bP.dte);
+    h+=`<div class="cvd"><h4>⚡ Verdict (best pair: DTE diff ${dteDiff.toFixed(1)}d)</h4><div class="vt">`;
+    if(dteDiff>2)h+=`<span class="tag tag-w">⚠️ Vencimientos difieren ${dteDiff.toFixed(1)} días — comparación menos fiable</span><br><br>`;
+    h+=`Deribit (${bD.dte.toFixed(1)}d): <strong class="cc">${(dPr*100).toFixed(1)}%</strong> | Poly (${bP.dte.toFixed(1)}d): <strong class="ac">${(pPr*100).toFixed(1)}%</strong><br>`;
+    h+=`Divergence: <strong style="color:${edge>0?'var(--green)':'var(--red)'}">${edge>0?'+':''}${(edge*100).toFixed(1)}%</strong><br><br>`;
+    // Execution comparison
+    const polyCheaper=pPr<dPr;
+    h+=`<strong>💰 Ejecución:</strong> `;
+    if(polyCheaper){
+      h+=`<span class="gc" style="font-weight:700">Polymarket es más barato</span> — pagas ${(pPr*100).toFixed(1)}¢ vs ${(dPr*100).toFixed(1)}¢ equiv. en Deribit (${((1-pPr/dPr)*100).toFixed(0)}% de ahorro).<br>`;
+    }else{
+      h+=`<span class="cc" style="font-weight:700">Deribit es más barato</span> — pagas ${(dPr*100).toFixed(1)}¢ equiv. vs ${(pPr*100).toFixed(1)}¢ en Polymarket.<br>`;
+    }
+    h+=`<span style="font-size:11px;color:var(--text-muted)">Recuerda: Deribit price = delta (risk-neutral, incluye prima de riesgo). Polymarket = precio real de mercado.</span><br><br>`;
+    if(Math.abs(edge)>.05){const act=edge>0?'BUY YES Poly':'BUY NO Poly';h+=`<span class="tag ${edge>0?'tag-b':'tag-s'}">${act}</span> EV: <strong>${(Math.abs(edge)*100).toFixed(1)}¢/$1</strong>`}else h+=`<span class="tag tag-w">EDGE &lt;5%</span> No accionable post-fees.`;
+    h+='</div></div>'}}
+  out.innerHTML=h;
+}
+
+function tr(s,n){return !s?'':s.length>n?s.substring(0,n)+'…':s}
+function fN(n){return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'K':n.toFixed(0)}
+
+const sS={};
+function doS(t,k){if(!sS[t])sS[t]={k:null,d:0};const s=sS[t];if(s.k===k){s.d=s.d===1?-1:s.d===-1?0:1}else{s.k=k;s.d=-1}
+document.querySelectorAll(`th.so[data-t="${t}"]`).forEach(th=>{th.classList.remove('sa','sd2');if(th.dataset.s===k){if(s.d===1)th.classList.add('sa');else if(s.d===-1)th.classList.add('sd2')}});
+const gV=(i,k2)=>{if(t==='div')return({expiry:i.opt?.expiry?.getTime()||0,dte:i.mkt?.dte||0,deribitProb:i.deribitProb||0,polyProb:i.polyProb||0,divergence:i.divergence||0,ev:i.ev||0,kelly:i.kelly||0})[k2]||0;if(t==='whale')return({whaleScore:i.whaleScore||0})[k2]||0;if(k2==='endDate')return i.endDate?.getTime()||0;return typeof i[k2]==='number'?i[k2]:0};
+if(s.d!==0){const a=t==='div'?S.divs:t==='der'?S.allOpts:t==='whale'?S.whales:S.allPoly;a.sort((a2,b)=>s.d*(gV(a2,k)-gV(b,k)))}
+if(t==='div')rDiv();else if(t==='der')rDer();else if(t==='whale')rWhales();else rPoly()}
+document.addEventListener('click',e=>{const th=e.target.closest('th.so');if(th&&th.dataset.t&&th.dataset.s)doS(th.dataset.t,th.dataset.s)});
+
+async function runScan(){const b=document.getElementById('rBtn');b.disabled=true;b.textContent='⏳...';setS('Scanning...','loading');log('=== Scan ===');
+const[d,p]=await Promise.all([fetchDer(),fetchPoly()]);if(d||p)analyze();
+if(d&&p){setS('Live','live');log('Done ✓','success')}else if(d){setS('Partial','loading')}else if(p){setS('Partial','loading')}else{setS('Error','error')}
+rAll();updateManualSpot();b.disabled=false;b.textContent='⟳ Scan';resetCd()}
+
+function resetCd(){const iv=parseInt(document.getElementById('autoR').value);if(S.ri)clearInterval(S.ri);if(!iv){document.getElementById('rtm').textContent='';return}S.cd=iv;document.getElementById('rtm').textContent=S.cd+'s';S.ri=setInterval(()=>{S.cd--;if(S.cd<=0)runScan();else document.getElementById('rtm').textContent=S.cd+'s'},1000)}
+document.getElementById('autoR').addEventListener('change',resetCd);
+document.getElementById('dteF').addEventListener('change',()=>{analyze();rAll()});
+document.getElementById('minD').addEventListener('change',()=>{analyze();rAll()});
+
+log(`Scanner v${VER}`);runScan();
+</script>
+</body>
+</html>
